@@ -1,0 +1,52 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- The least and the greatest number of each integer type, written out.
+
+from Prim.Native.Nat use ℕ
+from RattleIntegers.Integer use negsuc, pos, ℤ
+
+abbrev pub max_u8 : ℕ
+max_u8 = 255
+
+abbrev pub min_i8 : ℤ
+min_i8 = negsuc 127
+
+abbrev pub max_i8 : ℤ
+max_i8 = pos 127
+
+abbrev pub max_u16 : ℕ
+max_u16 = 65535
+
+abbrev pub min_i16 : ℤ
+min_i16 = negsuc 32767
+
+abbrev pub max_i16 : ℤ
+max_i16 = pos 32767
+
+abbrev pub max_u32 : ℕ
+max_u32 = 4294967295
+
+abbrev pub min_i32 : ℤ
+min_i32 = negsuc 2147483647
+
+abbrev pub max_i32 : ℤ
+max_i32 = pos 2147483647
+
+abbrev pub max_u64 : ℕ
+max_u64 = 18446744073709551615
+
+abbrev pub min_i64 : ℤ
+min_i64 = negsuc 9223372036854775807
+
+abbrev pub max_i64 : ℤ
+max_i64 = pos 9223372036854775807
+
+abbrev pub max_u128 : ℕ
+max_u128 = 340282366920938463463374607431768211455
+
+abbrev pub min_i128 : ℤ
+min_i128 = negsuc 170141183460469231731687303715884105727
+
+abbrev pub max_i128 : ℤ
+max_i128 = pos 170141183460469231731687303715884105727

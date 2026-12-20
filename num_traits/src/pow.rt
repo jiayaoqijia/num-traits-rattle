@@ -1,0 +1,122 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Powers.
+
+use crate::cast::AsPrimitive;
+use crate::identities::One;
+use crate::ops::checked::CheckedMul;
+use crate::ops::wrapping::WrappingMul;
+
+/// A number that can be raised to a power of type `RHS`.
+pub trait Pow<RHS> {
+    type Output;
+
+    /// What `pow` gives.
+    ghost gives: { Self → RHS → Self-Output → Type 0 };
+
+    /// `self` to the power `rhs`.
+    fn pow(self, rhs: RHS) -> Self::Output
+        ensures { gives self rhs result };
+}
+
+macro_rules! integers {
+    ($($T:ident $signed:ident $bits:literal $of:path, $how:ident $Twin:ident;)*) => {$(
+        integers!(@ $T $signed $bits $of, u8 u16 u32);
+
+        impl Pow<usize> for $T {
+            type Output = $T;
+
+            ghost gives = { λ base exp result. $of result ≡ specs.wrap $signed $bits (specs.power ( $of base) exp) };
+
+            #[inline]
+            fn pow(self, rhs: usize) -> $T {
+                integers!(@ $how self, rhs, $T, $Twin)
+            }
+        }
+    )*};
+    // A `usize` may be 2 ^ 32 or more, and the library's `wrapping_pow` takes a `u32`. The exponent is
+    // `high` * 2 ^ 32 + `low`, and 2 ^ 32 is 65536 * 65536.
+    (@ own $base:expr, $exp:expr, $T:ident, $Twin:ident) => {{
+        let low = ($exp % 4294967296) as u32;
+        let high = ($exp / 4294967296) as u32;
+        let lifted = <$T>::wrapping_pow(<$T>::wrapping_pow($base, 65536), 65536);
+        <$T>::wrapping_mul(<$T>::wrapping_pow(lifted, high), <$T>::wrapping_pow($base, low))
+    }};
+    // A signed number's power modulo 2 ^ bits is that of its bits, read back as signed.
+    (@ twin $base:expr, $exp:expr, $T:ident, $Twin:ident) => {{
+        let bits = <$T as AsPrimitive<$Twin>>::as_($base);
+        <$Twin as AsPrimitive<$T>>::as_(<$Twin as Pow<usize>>::pow(bits, $exp))
+    }};
+    (@ $T:ident $signed:ident $bits:literal $of:path, $($Exp:ident)*) => {$(
+        impl Pow<$Exp> for $T {
+            type Output = $T;
+
+            ghost gives = { λ base exp result. $of result ≡ specs.wrap $signed $bits (specs.power ( $of base) exp) };
+
+            #[inline]
+            fn pow(self, rhs: $Exp) -> $T {
+                <$T>::wrapping_pow(self, rhs as u32)
+            }
+        }
+    )*};
+}
+
+// As the Rust crate does in a release build, a power of an integer is taken modulo 2 ^ bits. A debug build of the
+// crate panics when the power doesn't fit.
+integers! {
+    u8 false 8 specs::of_unsigned, own i8;
+    u16 false 16 specs::of_unsigned, own i16;
+    u32 false 32 specs::of_unsigned, own i32;
+    u64 false 64 specs::of_unsigned, own i64;
+    u128 false 128 specs::of_unsigned, own i128;
+    usize false 64 specs::of_unsigned, own isize;
+    i8 true 8 specs::of_signed, twin u8;
+    i16 true 16 specs::of_signed, twin u16;
+    i32 true 32 specs::of_signed, twin u32;
+    i64 true 64 specs::of_signed, twin u64;
+    i128 true 128 specs::of_signed, twin u128;
+    isize true 64 specs::of_signed, twin usize;
+}
+
+/// `base` to the power `exp`, modulo 2 ^ bits, by squaring: the result's bits are the power's bits.
+///
+/// The Rust crate asks for `T: Clone + One + Mul<T, Output = T>` and multiplies with `*`, which wraps around for a
+/// primitive integer in a release build. Rattle's `*` on a generic type has to fit, so this asks for `WrappingMul`,
+/// and for `Copy` in place of `Clone`.
+pub fn pow<T: Copy + One + WrappingMul>(mut base: T, mut exp: usize) -> T
+    ensures {
+        specs.pattern T-Integral.bits (T-Integral.int result)
+          ≡ specs.pattern T-Integral.bits (specs.power (T-Integral.int base) exp)
+    }
+{
+    let mut acc = T::one();
+    while exp > 0 {
+        if exp % 2 == 1 {
+            acc = acc.wrapping_mul(&base);
+        }
+        base = base.wrapping_mul(&base);
+        exp /= 2;
+    }
+    acc
+}
+
+/// `base` to the power `exp`, if every product on the way fits.
+///
+/// What is proved is that a `Some` holds the power. That it gives `None` only when the power doesn't fit is tested
+/// against the Rust crate, and not proved.
+pub fn checked_pow<T: Copy + One + CheckedMul>(mut base: T, mut exp: usize) -> Option<T>
+    ensures { (value : T) → result ≡ Some value → T-Integral.int value ≡ specs.power (T-Integral.int base) exp }
+{
+    let mut acc = T::one();
+    while exp > 0 {
+        if exp % 2 == 1 {
+            acc = acc.checked_mul(&base)?;
+        }
+        exp /= 2;
+        if exp > 0 {
+            base = base.checked_mul(&base)?;
+        }
+    }
+    Some(acc)
+}

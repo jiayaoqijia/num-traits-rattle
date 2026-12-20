@@ -1,0 +1,285 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What the contracts of `num_traits` say, over the natural numbers and the integers.
+--
+-- A fixed-width integer type is known here by three things: whether it is signed, how many bits it has, and the
+-- integer `int x` that each of its values stands for. Everything below is stated on those integers, and nothing
+-- here knows how any method computes.
+
+pub mod Bounds
+pub mod Lemmas
+
+pub use Rattle.num_traits.specs.Bounds as bounds
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Numbers.Int use wrapped
+from Rattle.core.specs.Numbers.Decimal use minus
+from Rattle.core.specs.Numbers.Radix use IsSigned, ReadsAs
+pub from Rattle.core.specs.Numbers.BitOrder use ReversesBits, SwapsBytes, complement
+pub from Rattle.core.specs.Numbers.Bits use big_endian, little_endian, of_big_endian, of_little_endian
+pub from Rattle.core.specs.Numbers.Bits use LeadingZeros, TrailingZeros, count_ones, rotate_left, rotate_right
+pub from Rattle.core.specs.Numbers.Int use power
+pub from Rattle.core.specs.Numbers.Radix use IsRadix
+from RattleGenerated.Prelude use Ok, Result
+from RattleIeee.Convert use of_int, rounded, to_signed
+from RattleIeee.Float use Float, binary32, binary64, canonicalize
+from RattleIntegers.Integer use positive_part
+from RattleIntegers.Integer use
+    floor_div, leb_ℤ, ltb_ℤ, magnitude, modulo, neg_ℤ, negsuc, pos, ℤ, ◌%ℤ◌, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌, ◌/ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
+from std.Bool use Bool, cond, false, true
+from std.List use List
+from std.Logic use ◌↔◌, ◌⊎◌
+from std.Option use Option, none as None, some as Some
+from std.Path use ◌≡◌
+
+-- ---- How a type's values are read
+
+-- An unsigned type's value is a natural number in a contract, and a signed type's is an integer already.
+abbrev pub of_unsigned : ℕ → ℤ
+of_unsigned n = pos n
+
+abbrev pub of_signed : ℤ → ℤ
+of_signed n = n
+
+abbrev pub unsigned_zero : ℕ
+unsigned_zero = 0
+
+abbrev pub signed_zero : ℤ
+signed_zero = pos 0
+
+abbrev pub unsigned_one : ℕ
+unsigned_one = 1
+
+abbrev pub signed_one : ℤ
+signed_one = pos 1
+
+-- ---- The range of a type
+
+-- The least number: -2^(bits - 1) if it is signed, and 0 if not.
+abbrev pub least : (signed : Bool) (bits : ℕ) → ℤ
+least signed bits = cond signed (negsuc (2 ^ (bits - 1) - 1)) (pos 0)
+
+-- The greatest number: 2^(bits - 1) - 1 if it is signed, and 2^bits - 1 if not.
+abbrev pub greatest : (signed : Bool) (bits : ℕ) → ℤ
+greatest signed bits = cond signed (pos (2 ^ (bits - 1) - 1)) (pos (2 ^ bits - 1))
+
+abbrev pub Fits : (signed : Bool) (bits : ℕ) → ℤ → Type 0
+Fits signed bits n = least signed bits ≤ℤ n × n ≤ℤ greatest signed bits
+
+-- The number in the range that differs from `n` by a multiple of 2^bits: `n` modulo 2^bits, read in two's
+-- complement if the type is signed.
+abbrev pub wrap : (signed : Bool) (bits : ℕ) → ℤ → ℤ
+wrap signed bits n = cond signed (wrapped bits n) (pos (modulo n (2 ^ bits)))
+
+-- The number in the range that is nearest to `n`.
+abbrev pub clamp : (signed : Bool) (bits : ℕ) → ℤ → ℤ
+clamp signed bits n =
+    cond (ltb_ℤ n (least signed bits)) (least signed bits)
+      (cond (ltb_ℤ (greatest signed bits) n) (greatest signed bits) n)
+
+-- ---- Results
+
+abbrev pub TrueIf : Bool → (Holds : Type 0) → Type 0
+TrueIf result Holds = cond result Holds (¬ Holds)
+
+abbrev pub FalseIf : Bool → (Holds : Type 0) → Type 0
+FalseIf result Holds = cond result (¬ Holds) Holds
+
+-- `Some` of the value that stands for `n`, exactly when `Holds`.
+abbrev pub SomeIf : {A : Type 0} → (int : A → ℤ) → Option A → (Holds : Type 0) → ℤ → Type 0
+SomeIf int result Holds n = elim result [ Some it ↦ Holds × (int it ≡ n) | None ↦ ¬ Holds ]
+
+-- `Some` of the value that stands for `n`, exactly when `n` is in the type's range.
+abbrev pub Checked : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → Option A → ℤ → Type 0
+Checked signed bits int result n = SomeIf int result (Fits signed bits n) n
+
+-- The value that stands for `n` modulo 2^bits, and whether `n` was out of range.
+abbrev pub Overflowing : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → A → Bool → ℤ → Type 0
+Overflowing signed bits int value overflowed n =
+    (int value ≡ wrap signed bits n) × FalseIf overflowed (Fits signed bits n)
+
+-- ---- Division
+
+-- A divisor other than 0, and a quotient in range: all but -2^(bits - 1) / -1.
+abbrev pub CanDivide : (signed : Bool) (bits : ℕ) → ℤ → ℤ → Type 0
+CanDivide signed bits a b = ¬ (b ≡ pos 0) × Fits signed bits (a /ℤ b)
+
+abbrev pub signum : ℤ → ℤ
+signum (pos zero) = pos 0
+signum (pos (suc _)) = pos 1
+signum (negsuc _) = negsuc 0
+
+-- Euclidean division: the remainder is never negative. `Lemmas` shows that these two are the `q` and `r` with
+-- `a = b * q + r` and `0 ≤ r < |b|`.
+abbrev pub euclid_quotient : ℤ → ℤ → ℤ
+euclid_quotient a b = floor_div a (magnitude b) *ℤ signum b
+
+abbrev pub euclid_remainder : ℤ → ℤ → ℤ
+euclid_remainder a b = pos (modulo a (magnitude b))
+
+-- What `Euclid` promises for a fixed-width integer.
+abbrev pub DivEuclid : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → A → A → A → Type 0
+DivEuclid signed bits int a b result =
+    CanDivide signed bits (int a) (int b) × (int result ≡ euclid_quotient (int a) (int b))
+
+abbrev pub RemEuclid : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → A → A → A → Type 0
+RemEuclid signed bits int a b result =
+    CanDivide signed bits (int a) (int b) × (int result ≡ euclid_remainder (int a) (int b))
+
+-- ---- Shifts
+
+-- A shift to the left multiplies by a power of two and wraps. One to the right divides and rounds down, which for
+-- a signed type fills with the sign.
+abbrev pub shifted_left : (signed : Bool) (bits : ℕ) → ℤ → ℕ → ℤ
+shifted_left signed bits n amount = wrap signed bits (n *ℤ pos (2 ^ amount))
+
+abbrev pub shifted_right : ℤ → ℕ → ℤ
+shifted_right n amount = floor_div n (2 ^ amount)
+
+-- ---- `MulAdd`
+
+abbrev pub MulAdd : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → A → A → A → A → Type 0
+MulAdd signed bits int x a b result = int result ≡ wrap signed bits (int x *ℤ int a +ℤ int b)
+
+-- ---- Signs
+
+-- The absolute value, which for the least integer of a signed type wraps around to that integer.
+abbrev pub Abs : (bits : ℕ) → ℤ → ℤ → Type 0
+Abs bits value result = result ≡ wrap true bits (pos (magnitude value))
+
+-- Zero if `a ≤ b`, and otherwise the difference, wrapped.
+abbrev pub AbsSub : (bits : ℕ) → ℤ → ℤ → ℤ → Type 0
+AbsSub bits a b result = result ≡ cond (leb_ℤ a b) (pos 0) (wrap true bits (a -ℤ b))
+
+-- ---- Text in a radix
+
+-- The grammar is that of Rattle's library, `Rattle.core.specs.Numbers.Radix`: `ReadsAs radix text m` says that
+-- `text` is one or more digits below `radix`, after at most one `+`, and that their value is `m`. A digit is
+-- `0` to `9`, then `a` to `z` or `A` to `Z` for 10 to 35. `IsSigned radix minus text m` is the same after a `-`.
+-- The text reads as the integer `n`. Only a signed type takes a `-`, so an unsigned one refuses `-0` too.
+abbrev pub ReadsInteger : (signed : Bool) (radix : ℕ) → List ℕ → ℤ → Type 0
+ReadsInteger signed radix text n =
+    (m : ℕ) × ((ReadsAs radix text m × (n ≡ pos m))
+      ⊎ ((signed ≡ true) × IsSigned radix minus text m × (n ≡ neg_ℤ (pos m))))
+
+-- The radix is from 2 to 36, and the result is `Ok` of a value exactly when the text reads as an integer in the
+-- type's range, which that value stands for. So an empty text, a sign alone, a wrong digit and a number out of
+-- range all give an `Err`. Which error it is, no contract says.
+abbrev pub FromStrRadix : {A Error : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ)
+    → List ℕ → ℕ → Result A Error → Type 0
+FromStrRadix {A = A} signed bits int text radix result =
+    IsRadix radix
+    × ((value : A)
+      → (result ≡ Ok value) ↔ (ReadsInteger signed radix text (int value) × Fits signed bits (int value)))
+
+-- ---- Conversions
+
+-- `Some` of the value that stands for the integer, if there is an integer and it is in the type's range.
+abbrev pub Cast : {A : Type 0} (signed : Bool) (bits : ℕ) (int : A → ℤ) → Option ℤ → Option A → Type 0
+Cast signed bits int (Some n) result = SomeIf int result (Fits signed bits n) n
+Cast signed bits int None result = result ≡ None
+
+-- The integer, if it is in that range.
+abbrev pub narrowed : (signed : Bool) (bits : ℕ) → ℤ → Option ℤ
+narrowed signed bits n =
+    cond (ltb_ℤ n (least signed bits)) None (cond (ltb_ℤ (greatest signed bits) n) None (Some n))
+
+-- What a conversion to a signed or an unsigned type of so many bits gives.
+abbrev pub cast_signed : (bits : ℕ) → Option ℤ → Option ℤ
+cast_signed bits (Some n) = narrowed true bits n
+cast_signed bits None = None
+
+abbrev pub cast_unsigned : (bits : ℕ) → Option ℤ → Option ℕ
+cast_unsigned bits (Some n) = elim (narrowed false bits n) [ Some it ↦ Some (magnitude it) | None ↦ None ]
+cast_unsigned bits None = None
+
+-- What `NumCast::from` gives for each integer type, from what the other type says of its value. Only the two
+-- widest read the other type's `to_i128` or `to_u128`, as the code does.
+abbrev pub FromUnsigned : (bits : ℕ) → Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromUnsigned bits whole _ _ result = result ≡ cast_unsigned bits whole
+
+abbrev pub FromSigned : (bits : ℕ) → Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromSigned bits whole _ _ result = result ≡ cast_signed bits whole
+
+abbrev pub FromI128 : Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromI128 _ wide _ result = result ≡ wide
+
+abbrev pub FromU128 : Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromU128 _ _ wide result = result ≡ wide
+
+abbrev pub FromUnsigned8 : Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromUnsigned8 = FromUnsigned 8
+
+abbrev pub FromSigned8 : Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromSigned8 = FromSigned 8
+
+abbrev pub FromUnsigned16 : Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromUnsigned16 = FromUnsigned 16
+
+abbrev pub FromSigned16 : Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromSigned16 = FromSigned 16
+
+abbrev pub FromUnsigned32 : Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromUnsigned32 = FromUnsigned 32
+
+abbrev pub FromSigned32 : Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromSigned32 = FromSigned 32
+
+abbrev pub FromUnsigned64 : Option ℤ → Option ℤ → Option ℕ → Option ℕ → Type 0
+FromUnsigned64 = FromUnsigned 64
+
+abbrev pub FromSigned64 : Option ℤ → Option ℤ → Option ℕ → Option ℤ → Type 0
+FromSigned64 = FromSigned 64
+
+-- ---- Conversions to floats
+
+-- A float result with every NaN as the canonical one, since no contract says which NaN a float operation gives.
+abbrev pub canonical : Option Float → Option Float
+canonical (Some x) = Some (canonicalize x)
+canonical None = None
+
+-- What `to_f64` gives unless a type writes it: the nearest `f64` to the integer, if an `i64` or a `u64` holds it.
+abbrev pub float_through_64 : Option ℤ → Option Float
+float_through_64 (Some n) =
+    cond (ltb_ℤ n (least true 64)) None (cond (ltb_ℤ (greatest false 64) n) None (Some (of_int binary64 n)))
+float_through_64 None = None
+
+-- The nearest `f32` to an `f64`.
+abbrev pub narrowed_float : Option Float → Option Float
+narrowed_float (Some x) = Some (rounded binary32 x)
+narrowed_float None = None
+
+-- ---- `as` from a float: toward zero, stopping at the ends of the type's range, and 0 for a NaN
+
+abbrev pub float_signed : (bits : ℕ) → Float → ℤ
+float_signed bits value = to_signed (bits - 1) value
+
+abbrev pub float_unsigned : (bits : ℕ) → Float → ℤ
+float_unsigned bits value = pos (positive_part (to_signed bits value))
+
+-- ---- Bits
+
+-- A number's bits: the natural number below 2 ^ bits that it is modulo 2 ^ bits. For a negative number that is its
+-- two's complement.
+abbrev pub pattern : (bits : ℕ) → ℤ → ℕ
+pattern bits n = modulo n (2 ^ bits)
+
+-- An unsigned number is its own bits.
+abbrev pub natural_bits : ℕ → ℕ
+natural_bits n = n
+
+abbrev pub integer_bits8 : ℤ → ℕ
+integer_bits8 = pattern 8
+
+abbrev pub integer_bits16 : ℤ → ℕ
+integer_bits16 = pattern 16
+
+abbrev pub integer_bits32 : ℤ → ℕ
+integer_bits32 = pattern 32
+
+abbrev pub integer_bits64 : ℤ → ℕ
+integer_bits64 = pattern 64
+
+abbrev pub integer_bits128 : ℤ → ℕ
+integer_bits128 = pattern 128

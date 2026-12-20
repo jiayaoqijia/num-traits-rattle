@@ -1,0 +1,116 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Arithmetic modulo 2^bits.
+
+use crate::integral::Integral;
+use std::ops::{Add, Mul, Sub};
+
+ghost { from RattleIntegers.Integer use neg_ℤ };
+
+/// Adds modulo 2^bits.
+pub trait WrappingAdd: Add<Self, Output = Self> + Integral {
+    fn wrapping_add(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now +ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Subtracts modulo 2^bits.
+pub trait WrappingSub: Sub<Self, Output = Self> + Integral {
+    fn wrapping_sub(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now -ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Multiplies modulo 2^bits.
+pub trait WrappingMul: Mul<Self, Output = Self> + Integral {
+    fn wrapping_mul(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now *ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Negates modulo 2^bits. Only the least number of a signed type, and zero, are their own negations.
+pub trait WrappingNeg: Integral {
+    fn wrapping_neg(&self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed Self-Integral.bits
+              (neg_ℤ (Self-Integral.int self.now))
+        };
+}
+
+/// Shifts to the left by `rhs` modulo the width.
+///
+/// The Rust crate also asks for `Shl<usize>`, which Rattle's integers don't have.
+pub trait WrappingShl: Integral {
+    fn wrapping_shl(&self, rhs: u32) -> Self
+        ensures {
+            Self-Integral.int result
+              ≡ specs.shifted_left Self-Integral.signed Self-Integral.bits (Self-Integral.int self.now)
+                  (rhs % Self-Integral.bits)
+        };
+}
+
+/// Shifts to the right by `rhs` modulo the width. A signed type keeps its sign.
+///
+/// The Rust crate also asks for `Shr<usize>`, which Rattle's integers don't have.
+pub trait WrappingShr: Integral {
+    fn wrapping_shr(&self, rhs: u32) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.shifted_right (Self-Integral.int self.now)
+              (rhs % Self-Integral.bits)
+        };
+}
+
+macro_rules! integers {
+    ($($T:ident)*) => {$(
+        impl WrappingAdd for $T {
+            #[inline]
+            fn wrapping_add(&self, v: &$T) -> $T {
+                <$T>::wrapping_add(*self, *v)
+            }
+        }
+
+        impl WrappingSub for $T {
+            #[inline]
+            fn wrapping_sub(&self, v: &$T) -> $T {
+                <$T>::wrapping_sub(*self, *v)
+            }
+        }
+
+        impl WrappingMul for $T {
+            #[inline]
+            fn wrapping_mul(&self, v: &$T) -> $T {
+                <$T>::wrapping_mul(*self, *v)
+            }
+        }
+
+        impl WrappingNeg for $T {
+            #[inline]
+            fn wrapping_neg(&self) -> $T {
+                <$T>::wrapping_neg(*self)
+            }
+        }
+
+        impl WrappingShl for $T {
+            #[inline]
+            fn wrapping_shl(&self, rhs: u32) -> $T {
+                <$T>::wrapping_shl(*self, rhs)
+            }
+        }
+
+        impl WrappingShr for $T {
+            #[inline]
+            fn wrapping_shr(&self, rhs: u32) -> $T {
+                <$T>::wrapping_shr(*self, rhs)
+            }
+        }
+    )*};
+}
+
+integers!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);

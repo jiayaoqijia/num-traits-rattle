@@ -1,0 +1,27 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- Laws for callers.
+
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.num_traits.specs use euclid_quotient, euclid_remainder
+from RattleIntegers.Integer use magnitude, negsuc, pos, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌<ℤ◌, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from RattleIntegers.Proofs.Modulo use floor_div-modulo, modulo-lt
+from std.Path use refl, ◌≡◌
+
+-- What `Euclid` gives is the Euclidean quotient and remainder: `a = b * q + r` with `0 ≤ r < |b|`. No other pair of
+-- integers has that property.
+pub euclid_is : (a b : ℤ) → ¬ (b ≡ pos 0)
+    → (a ≡ b *ℤ euclid_quotient a b +ℤ euclid_remainder a b)
+      × (pos 0 ≤ℤ euclid_remainder a b)
+      × (euclid_remainder a b <ℤ pos (magnitude b))
+euclid_is a (pos zero) nonzero = absurd (nonzero refl)
+euclid_is a (pos (suc n)) nonzero =
+    let whole = floor_div-modulo (suc n) omega a in
+    let below = modulo-lt (suc n) omega a in
+    (grind integers, grind integers, grind integers)
+euclid_is a (negsuc n) nonzero =
+    let whole = floor_div-modulo (suc n) omega a in
+    let below = modulo-lt (suc n) omega a in
+    (grind integers, grind integers, grind integers)

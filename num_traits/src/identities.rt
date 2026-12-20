@@ -1,0 +1,138 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Zero and one.
+
+use std::ops::{Add, Mul};
+
+/// A type with a zero, the number that changes nothing when it is added.
+pub trait Zero: Add<Self, Output = Self> {
+    /// The zero, as a contract sees it.
+    ghost zero: { Self };
+
+    /// Which values `is_zero` accepts. A float has two, `0.0` and `-0.0`.
+    ghost IsZero: { Self → Type 0 };
+
+    ghost zero_is_zero: { IsZero zero };
+
+    /// Returns the zero.
+    fn zero() -> Self
+        ensures { result ≡ zero };
+
+    /// Sets `self` to the zero.
+    ///
+    /// The Rust crate gives this a default body. Here each type writes it, since a body for any type would drop the
+    /// old value, and nothing says that a drop doesn't panic.
+    fn set_zero(&mut self)
+        ensures { self.new ≡ zero };
+
+    /// Whether `self` is zero.
+    fn is_zero(&self) -> bool
+        ensures { specs.TrueIf result (IsZero self.now) };
+}
+
+/// A type whose zero is a constant.
+pub trait ConstZero: Zero {
+    const ZERO: Self;
+
+    ghost const_is_zero: { ZERO ≡ Self-Zero.zero };
+}
+
+/// A type with a one, the number that changes nothing when it multiplies.
+pub trait One: Mul<Self, Output = Self> {
+    /// The one, as a contract sees it.
+    ghost one: { Self };
+
+    /// Returns the one.
+    fn one() -> Self
+        ensures { result ≡ one };
+
+    /// Sets `self` to the one.
+    ///
+    /// The Rust crate gives this a default body. Here each type writes it, as for `set_zero`.
+    fn set_one(&mut self)
+        ensures { self.new ≡ one };
+
+    /// Whether `self` is the one.
+    ///
+    /// The Rust crate gives this a default body where `Self: PartialEq`. Here each type writes it.
+    fn is_one(&self) -> bool
+        ensures { specs.TrueIf result (self.now ≡ one) };
+}
+
+/// A type whose one is a constant.
+pub trait ConstOne: One {
+    const ONE: Self;
+
+    ghost const_is_one: { ONE ≡ Self-One.one };
+}
+
+/// Returns the zero of `T`.
+#[inline(always)]
+pub fn zero<T: Zero>() -> T
+    ensures { result ≡ T-Zero.zero }
+{
+    Zero::zero()
+}
+
+/// Returns the one of `T`.
+#[inline(always)]
+pub fn one<T: One>() -> T
+    ensures { result ≡ T-One.one }
+{
+    One::one()
+}
+
+macro_rules! integers {
+    ($($T:ident)*: $zero:path, $one:path) => {$(
+        impl Zero for $T {
+            ghost zero = { $zero };
+            ghost IsZero = { λ it. it ≡ $zero };
+
+            #[inline]
+            fn zero() -> $T {
+                0
+            }
+
+            #[inline]
+            fn set_zero(&mut self) {
+                *self = 0;
+            }
+
+            #[inline]
+            fn is_zero(&self) -> bool {
+                *self == 0
+            }
+        }
+
+        impl ConstZero for $T {
+            const ZERO: $T = 0;
+        }
+
+        impl One for $T {
+            ghost one = { $one };
+
+            #[inline]
+            fn one() -> $T {
+                1
+            }
+
+            #[inline]
+            fn set_one(&mut self) {
+                *self = 1;
+            }
+
+            #[inline]
+            fn is_one(&self) -> bool {
+                *self == 1
+            }
+        }
+
+        impl ConstOne for $T {
+            const ONE: $T = 1;
+        }
+    )*};
+}
+
+integers!(u8 u16 u32 u64 u128 usize: specs::unsigned_zero, specs::unsigned_one);
+integers!(i8 i16 i32 i64 i128 isize: specs::signed_zero, specs::signed_one);

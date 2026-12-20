@@ -1,0 +1,63 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `self * a + b` in one step.
+
+/// `self * a + b`. An integer wraps around, as the Rust crate does in a release build, and a float rounds once.
+pub trait MulAdd<A = Self, B = Self> {
+    type Output;
+
+    /// What `mul_add` gives.
+    ghost gives: { Self → A → B → Self-Output → Type 0 };
+
+    fn mul_add(self, a: A, b: B) -> Self::Output
+        ensures { gives self a b result };
+}
+
+/// The same, in place.
+pub trait MulAddAssign<A = Self, B = Self> {
+    /// What `mul_add_assign` leaves.
+    ghost gives: { Self → A → B → Self → Type 0 };
+
+    fn mul_add_assign(&mut self, a: A, b: B)
+        ensures { gives self.old a b self.new };
+}
+
+macro_rules! integers {
+    ($($T:ident $signed:ident $bits:literal $of:path;)*) => {$(
+        impl MulAdd for $T {
+            type Output = $T;
+
+            ghost gives = { specs.MulAdd $signed $bits ( $of ) };
+
+            #[inline]
+            fn mul_add(self, a: $T, b: $T) -> $T {
+                self.wrapping_mul(a).wrapping_add(b)
+            }
+        }
+
+        impl MulAddAssign for $T {
+            ghost gives = { specs.MulAdd $signed $bits ( $of ) };
+
+            #[inline]
+            fn mul_add_assign(&mut self, a: $T, b: $T) {
+                *self = self.wrapping_mul(a).wrapping_add(b);
+            }
+        }
+    )*};
+}
+
+integers! {
+    u8 false 8 specs::of_unsigned;
+    u16 false 16 specs::of_unsigned;
+    u32 false 32 specs::of_unsigned;
+    u64 false 64 specs::of_unsigned;
+    u128 false 128 specs::of_unsigned;
+    usize false 64 specs::of_unsigned;
+    i8 true 8 specs::of_signed;
+    i16 true 16 specs::of_signed;
+    i32 true 32 specs::of_signed;
+    i64 true 64 specs::of_signed;
+    i128 true 128 specs::of_signed;
+    isize true 64 specs::of_signed;
+}

@@ -1,0 +1,135 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- A power by squaring: what one round of the loop keeps.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Numbers.Int use power
+from Rattle.core.specs.Numbers.Int use signed
+from Rattle.num_traits.crate.proofs.Powers use power_congruent
+from Rattle.num_traits.specs use Checked, wrap
+from RattleGenerated.Prelude use Option, Some
+from RattleIntegers.Integer use difference, modulo, pos, ℤ, ◌*ℤ◌
+from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-mul, modulo_of_congruent
+from native.Bool use ltb
+from native.Nat use mod-eq_of_lt
+from std.Bool use Bool, cond, false, true
+from RattleIntegers.Proofs.Integer use integers
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+pub times_assoc : (a b c : ℤ) → (a *ℤ b) *ℤ c ≡ a *ℤ (b *ℤ c)
+times_assoc a b c = grind integers
+
+pub times_comm : (a b : ℤ) → a *ℤ b ≡ b *ℤ a
+times_comm a b = grind integers
+
+pub times_one : (a : ℤ) → a *ℤ pos 1 ≡ a
+times_one a = grind integers
+
+pub one_times : (a : ℤ) → pos 1 *ℤ a ≡ a
+one_times a = grind integers
+
+pub power_add : (a : ℤ) (m n : ℕ) → power a (m + n) ≡ power a m *ℤ power a n
+power_add a zero n =
+    let same : zero + n ≡ n = omega in
+    ap (power a) same ∙ sym (one_times (power a n))
+power_add a (suc m) n =
+    let next : suc m + n ≡ suc (m + n) = omega in
+    ap (power a) next ∙ ap (λ p. a *ℤ p) (power_add a m n) ∙ sym (times_assoc a (power a m) (power a n))
+
+-- Twice as far is the square's power.
+pub power_twice : (a : ℤ) (k : ℕ) → power a (2 * k) ≡ power (a *ℤ a) k
+power_twice a zero = refl
+power_twice a (suc k) =
+    let next : 2 * suc k ≡ 2 + 2 * k = omega in
+    let two : power a 2 ≡ a *ℤ a = ap (λ p. a *ℤ p) (times_one a) in
+    ap (power a) next ∙ power_add a 2 (2 * k) ∙ ap₂ (λ p q. p *ℤ q) two (power_twice a k)
+
+-- ---- One round, where the products are exact
+
+-- A checked product that is `Some` holds the product.
+pub checked_value : {A : Type 0} (is_signed : Bool) (bits : ℕ) (int : A → ℤ) (result : Option A) (value : A) (n : ℤ)
+    → Checked is_signed bits int result n → result ≡ Some value → int value ≡ n
+checked_value is_signed bits int result value n holds is =
+    (subst (λ it. Checked is_signed bits int it n) is holds).1
+
+-- What is gathered takes the base if the exponent is odd, the base is squared if more is to come, and the
+-- exponent is halved.
+pub round : (acc base next_acc next_base : ℤ) (e : ℕ)
+    → ((e % 2 ≡ 1) × (next_acc ≡ acc *ℤ base)) ⊎ (¬ (e % 2 ≡ 1) × (next_acc ≡ acc))
+    → ((0 < e / 2) × (next_base ≡ base *ℤ base)) ⊎ (e / 2 ≡ 0)
+    → next_acc *ℤ power next_base (e / 2) ≡ acc *ℤ power base e
+round acc base next_acc next_base e parity square =
+    let squares = power (base *ℤ base) (e / 2) in
+    let rest : power next_base (e / 2) ≡ squares =
+      elim square [
+        | inl more ↦ ap (λ b. power b (e / 2)) more.1
+        | inr none ↦ ap (power next_base) none ∙ sym (ap (power (base *ℤ base)) none)
+      ] in
+    let split : e ≡ e % 2 + 2 * (e / 2) = omega in
+    let whole : power base e ≡ power base (e % 2) *ℤ squares =
+      ap (power base) split ∙ power_add base (e % 2) (2 * (e / 2))
+      ∙ ap (λ p. power base (e % 2) *ℤ p) (power_twice base (e / 2)) in
+    elim parity [
+      | inl odd ↦
+        let one_more : power base e ≡ base *ℤ squares =
+          whole ∙ ap (λ k. power base k *ℤ squares) odd.0 ∙ ap (λ p. p *ℤ squares) (times_one base) in
+        ap₂ (λ p q. p *ℤ q) odd.1 rest ∙ times_assoc acc base squares ∙ ap (λ p. acc *ℤ p) (sym one_more)
+      | inr even ↦
+        let none : e % 2 ≡ 0 = omega even.0 in
+        let same : power base e ≡ squares = whole ∙ ap (λ k. power base k *ℤ squares) none ∙ one_times squares in
+        ap₂ (λ p q. p *ℤ q) even.1 rest ∙ ap (λ p. acc *ℤ p) (sym same)
+    ]
+
+-- ---- One round, where the products wrap around
+
+-- A number below 2 ^ bits, read as signed, still has itself as its bits.
+signed_bits : (bits v : ℕ) → v < 2 ^ bits → modulo (signed bits v) (2 ^ bits) ≡ v
+signed_bits bits v small =
+    let m = 2 ^ bits in
+    let cases : (ltb v (2 ^ (bits - 1)) ≡ true) ⊎ (ltb v (2 ^ (bits - 1)) ≡ false) = grind in
+    elim cases [
+      | inl low ↦ ap (λ t. modulo (cond t (pos v) (difference v m)) m) low ∙ mod-eq_of_lt small
+      | inr high ↦
+        ap (λ t. modulo (cond t (pos v) (difference v m)) m) high
+        ∙ modulo_of_congruent m omega (difference v m) v 0 1 (grind integers)
+        ∙ mod-eq_of_lt small
+    ]
+
+-- Wrapping around keeps a number's bits.
+pub wrap_congruent : (is_signed : Bool) (bits : ℕ) (n : ℤ)
+    → modulo (wrap is_signed bits n) (2 ^ bits) ≡ modulo n (2 ^ bits)
+wrap_congruent true bits n = signed_bits bits (modulo n (2 ^ bits)) (modulo-lt (2 ^ bits) omega n)
+wrap_congruent false bits n = mod-eq_of_lt (modulo-lt (2 ^ bits) omega n)
+
+-- A product's bits come from its factors' bits.
+times_congruent : (m : ℕ) → 0 < m → (a b c d : ℤ) → modulo a m ≡ modulo c m → modulo b m ≡ modulo d m
+    → modulo (a *ℤ b) m ≡ modulo (c *ℤ d) m
+times_congruent m positive a b c d left right =
+    modulo-mul m positive a b ∙ ap₂ (λ p q. p * q % m) left right ∙ sym (modulo-mul m positive c d)
+
+power_same : (m : ℕ) → 0 < m → (a b : ℤ) (n : ℕ) → modulo a m ≡ modulo b m
+    → modulo (power a n) m ≡ modulo (power b n) m
+power_same m positive a b n same =
+    sym (power_congruent m positive a n) ∙ ap (λ v. modulo (power (pos v) n) m) same ∙ power_congruent m positive b n
+
+pub round_wrapping : (m : ℕ) → 0 < m → (acc base next_acc next_base : ℤ) (e : ℕ)
+    → ((e % 2 ≡ 1) × (modulo next_acc m ≡ modulo (acc *ℤ base) m)) ⊎ (¬ (e % 2 ≡ 1) × (next_acc ≡ acc))
+    → modulo next_base m ≡ modulo (base *ℤ base) m
+    → modulo (next_acc *ℤ power next_base (e / 2)) m ≡ modulo (acc *ℤ power base e) m
+round_wrapping m positive acc base next_acc next_base e parity square =
+    let squared = base *ℤ base in
+    let more : ((0 < e / 2) × (squared ≡ squared)) ⊎ (e / 2 ≡ 0) =
+      let cases : (0 < e / 2) ⊎ (e / 2 ≡ 0) = omega in
+      elim cases [ inl some ↦ inl (some, refl) | inr none ↦ inr none ] in
+    let rest = power_same m positive next_base squared (e / 2) square in
+    elim parity [
+      | inl odd ↦
+        times_congruent m positive next_acc (power next_base (e / 2)) (acc *ℤ base) (power squared (e / 2)) odd.1 rest
+        ∙ ap (λ p. modulo p m) (round acc base (acc *ℤ base) squared e (inl (odd.0, refl)) more)
+      | inr even ↦
+        times_congruent m positive next_acc (power next_base (e / 2)) acc (power squared (e / 2))
+          (ap (λ p. modulo p m) even.1) rest
+        ∙ ap (λ p. modulo p m) (round acc base acc squared e (inr (even.0, refl)) more)
+    ]

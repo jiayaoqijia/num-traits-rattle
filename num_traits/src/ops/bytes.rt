@@ -1,0 +1,134 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A number's bytes, in either order.
+
+/// A number that can be written as bytes.
+///
+/// The Rust crate bounds `Bytes` by its `NumBytes`, a list of the library's traits that an array of bytes has
+/// there. Here `Bytes` has no bound.
+pub trait ToBytes {
+    type Bytes;
+
+    /// How many bytes a number takes.
+    ghost count: { ℕ };
+
+    /// A number's bits, as the natural number below 256 ^ count that they spell.
+    ghost bits_of: { Self → ℕ };
+
+    /// The bytes that a `Bytes` holds, first to last.
+    ghost listed: { Self-Bytes → List ℕ };
+
+    /// The bytes with the highest first.
+    fn to_be_bytes(&self) -> Self::Bytes
+        ensures { listed result ≡ specs.big_endian count (bits_of self.now) };
+
+    /// The bytes with the lowest first.
+    fn to_le_bytes(&self) -> Self::Bytes
+        ensures { listed result ≡ specs.little_endian count (bits_of self.now) };
+
+    /// The bytes in the target's order. This target is little-endian.
+    #[inline]
+    fn to_ne_bytes(&self) -> Self::Bytes
+        ensures { listed result ≡ specs.little_endian count (bits_of self.now) }
+    {
+        self.to_le_bytes()
+    }
+}
+
+/// A number that can be read from bytes.
+pub trait FromBytes {
+    type Bytes;
+
+    /// How many bytes a number takes.
+    ghost count: { ℕ };
+
+    /// A number's bits, as the natural number below 256 ^ count that they spell.
+    ghost bits_of: { Self → ℕ };
+
+    /// The bytes that a `Bytes` holds, first to last.
+    ghost listed: { Self-Bytes → List ℕ };
+
+    /// The number whose bits these bytes spell, the highest first. It is taken modulo 256 ^ count, which changes
+    /// nothing when there are `count` bytes.
+    fn from_be_bytes(bytes: &Self::Bytes) -> Self
+        ensures { bits_of result ≡ specs.of_big_endian (listed bytes.now) % 256 ^ count };
+
+    /// The number whose bits these bytes spell, the lowest first, modulo 256 ^ count.
+    fn from_le_bytes(bytes: &Self::Bytes) -> Self
+        ensures { bits_of result ≡ specs.of_little_endian (listed bytes.now) % 256 ^ count };
+
+    /// The number whose bits these bytes spell in the target's order, modulo 256 ^ count. This target is
+    /// little-endian.
+    #[inline]
+    fn from_ne_bytes(bytes: &Self::Bytes) -> Self
+        ensures { bits_of result ≡ specs.of_little_endian (listed bytes.now) % 256 ^ count }
+    {
+        Self::from_le_bytes(bytes)
+    }
+}
+
+macro_rules! integers {
+    ($($T:ident $count:literal $bits_of:path;)*) => {$(
+        impl ToBytes for $T {
+            type Bytes = [u8; $count];
+
+            ghost count = { $count };
+            ghost bits_of = { $bits_of };
+            ghost listed = { λ bytes. bytes };
+
+            #[inline]
+            fn to_be_bytes(&self) -> [u8; $count] {
+                <$T>::to_be_bytes(*self)
+            }
+
+            #[inline]
+            fn to_le_bytes(&self) -> [u8; $count] {
+                <$T>::to_le_bytes(*self)
+            }
+
+            #[inline]
+            fn to_ne_bytes(&self) -> [u8; $count] {
+                <$T>::to_ne_bytes(*self)
+            }
+        }
+
+        impl FromBytes for $T {
+            type Bytes = [u8; $count];
+
+            ghost count = { $count };
+            ghost bits_of = { $bits_of };
+            ghost listed = { λ bytes. bytes };
+
+            #[inline]
+            fn from_be_bytes(bytes: &[u8; $count]) -> $T {
+                <$T>::from_be_bytes(*bytes)
+            }
+
+            #[inline]
+            fn from_le_bytes(bytes: &[u8; $count]) -> $T {
+                <$T>::from_le_bytes(*bytes)
+            }
+
+            #[inline]
+            fn from_ne_bytes(bytes: &[u8; $count]) -> $T {
+                <$T>::from_ne_bytes(*bytes)
+            }
+        }
+    )*};
+}
+
+integers! {
+    u8 1 specs::natural_bits;
+    u16 2 specs::natural_bits;
+    u32 4 specs::natural_bits;
+    u64 8 specs::natural_bits;
+    u128 16 specs::natural_bits;
+    usize 8 specs::natural_bits;
+    i8 1 specs::integer_bits8;
+    i16 2 specs::integer_bits16;
+    i32 4 specs::integer_bits32;
+    i64 8 specs::integer_bits64;
+    i128 16 specs::integer_bits128;
+    isize 8 specs::integer_bits64;
+}

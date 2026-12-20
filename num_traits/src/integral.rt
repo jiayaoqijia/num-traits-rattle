@@ -1,0 +1,66 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! What a fixed-width integer type is, to a contract.
+
+use crate::bounds::Bounded;
+use crate::identities::{One, Zero};
+
+/// A fixed-width integer type: whether it is signed, how many bits it has, and the integer that each value stands
+/// for.
+///
+/// The Rust crate has no such trait. It is here so that the traits of `ops` can say what they compute over the
+/// integers, for any type, and so that generic code can reason from that. Only `in_range` is code, and it does
+/// nothing: the rest exists only in contracts.
+pub trait Integral: Zero + One + Bounded {
+    /// Whether the type has negative numbers, in two's complement.
+    ghost signed: { Bool };
+
+    /// The width of the type.
+    ghost bits: { ℕ };
+
+    /// The integer that a value stands for.
+    ghost int: { Self → ℤ };
+
+    /// Two values that stand for the same integer are the same.
+    ghost exact: { (x y : Self) → int x ≡ int y → x ≡ y };
+
+    ghost zero_is: { int Self-Zero.zero ≡ pos 0 };
+    ghost only_zero_is_zero: { (x : Self) → Self-Zero.IsZero x → int x ≡ pos 0 };
+    ghost one_is: { int Self-One.one ≡ pos 1 };
+    ghost min_is: { int Self-Bounded.min_value ≡ specs.least signed bits };
+    ghost max_is: { int Self-Bounded.max_value ≡ specs.greatest signed bits };
+
+    /// Does nothing, and tells a proof that the value is in the type's range.
+    fn in_range(&self)
+        ensures { specs.Fits signed bits (int self.now) };
+}
+
+macro_rules! integers {
+    ($($T:ident $signed:ident $bits:literal $of:path;)*) => {$(
+        impl Integral for $T {
+            ghost signed = { $signed };
+            ghost bits = { $bits };
+            ghost int = { $of };
+
+            #[inline]
+            fn in_range(&self) {}
+        }
+    )*};
+}
+
+// These rows are the whole of what the contracts of `ops` assume about each type. No code reads them.
+integers! {
+    u8 false 8 specs::of_unsigned;
+    u16 false 16 specs::of_unsigned;
+    u32 false 32 specs::of_unsigned;
+    u64 false 64 specs::of_unsigned;
+    u128 false 128 specs::of_unsigned;
+    usize false 64 specs::of_unsigned;
+    i8 true 8 specs::of_signed;
+    i16 true 16 specs::of_signed;
+    i32 true 32 specs::of_signed;
+    i64 true 64 specs::of_signed;
+    i128 true 128 specs::of_signed;
+    isize true 64 specs::of_signed;
+}

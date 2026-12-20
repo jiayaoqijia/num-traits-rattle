@@ -1,0 +1,150 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `as` between the number types. It never fails: an integer wraps around, and a float is rounded.
+//!
+//! This module is in the Rust dialect, where `as` is such a cast. In plain Rattle it asks for a proof that the
+//! number fits.
+
+#![dialect(Rust)]
+
+use super::AsPrimitive;
+
+ghost { from RattleIeee.Convert use of_int, rounded };
+ghost { from RattleIeee.Float use binary32, binary64, canonicalize };
+
+macro_rules! integers {
+    ($($From:ident $of:path;)*) => {$(
+        integers! {
+            @ $From $of =>
+                u8 false 8 specs::of_unsigned;
+                u16 false 16 specs::of_unsigned;
+                u32 false 32 specs::of_unsigned;
+                u64 false 64 specs::of_unsigned;
+                u128 false 128 specs::of_unsigned;
+                usize false 64 specs::of_unsigned;
+                i8 true 8 specs::of_signed;
+                i16 true 16 specs::of_signed;
+                i32 true 32 specs::of_signed;
+                i64 true 64 specs::of_signed;
+                i128 true 128 specs::of_signed;
+                isize true 64 specs::of_signed;
+        }
+
+        impl AsPrimitive<f32> for $From {
+            ghost As = { λ value result. result ≡ of_int binary32 ( $of value) };
+
+            #[inline]
+            fn as_(self) -> f32 {
+                self as f32
+            }
+        }
+
+        impl AsPrimitive<f64> for $From {
+            ghost As = { λ value result. result ≡ of_int binary64 ( $of value) };
+
+            #[inline]
+            fn as_(self) -> f64 {
+                self as f64
+            }
+        }
+    )*};
+    (@ $From:ident $of:path => $($To:ident $signed:ident $bits:literal $to:path;)*) => {$(
+        impl AsPrimitive<$To> for $From {
+            ghost As = { λ value result. $to result ≡ specs.wrap $signed $bits ( $of value) };
+
+            #[inline]
+            fn as_(self) -> $To {
+                self as $To
+            }
+        }
+    )*};
+}
+
+integers! {
+    u8 specs::of_unsigned;
+    u16 specs::of_unsigned;
+    u32 specs::of_unsigned;
+    u64 specs::of_unsigned;
+    u128 specs::of_unsigned;
+    usize specs::of_unsigned;
+    i8 specs::of_signed;
+    i16 specs::of_signed;
+    i32 specs::of_signed;
+    i64 specs::of_signed;
+    i128 specs::of_signed;
+    isize specs::of_signed;
+}
+
+macro_rules! floats {
+    ($($To:ident $bits:literal $to:path $limited:path;)*) => {$(
+        impl AsPrimitive<$To> for f32 {
+            ghost As = { λ value result. $to result ≡ $limited $bits value };
+
+            #[inline]
+            fn as_(self) -> $To {
+                self as $To
+            }
+        }
+
+        impl AsPrimitive<$To> for f64 {
+            ghost As = { λ value result. $to result ≡ $limited $bits value };
+
+            #[inline]
+            fn as_(self) -> $To {
+                self as $To
+            }
+        }
+    )*};
+}
+
+floats! {
+    u8 8 specs::of_unsigned specs::float_unsigned;
+    u16 16 specs::of_unsigned specs::float_unsigned;
+    u32 32 specs::of_unsigned specs::float_unsigned;
+    u64 64 specs::of_unsigned specs::float_unsigned;
+    u128 128 specs::of_unsigned specs::float_unsigned;
+    usize 64 specs::of_unsigned specs::float_unsigned;
+    i8 8 specs::of_signed specs::float_signed;
+    i16 16 specs::of_signed specs::float_signed;
+    i32 32 specs::of_signed specs::float_signed;
+    i64 64 specs::of_signed specs::float_signed;
+    i128 128 specs::of_signed specs::float_signed;
+    isize 64 specs::of_signed specs::float_signed;
+}
+
+impl AsPrimitive<f32> for f32 {
+    ghost As = { λ value result. result ≡ value };
+
+    #[inline]
+    fn as_(self) -> f32 {
+        self
+    }
+}
+
+impl AsPrimitive<f64> for f64 {
+    ghost As = { λ value result. result ≡ value };
+
+    #[inline]
+    fn as_(self) -> f64 {
+        self
+    }
+}
+
+impl AsPrimitive<f64> for f32 {
+    ghost As = { λ value result. canonicalize result ≡ rounded binary64 value };
+
+    #[inline]
+    fn as_(self) -> f64 {
+        self as f64
+    }
+}
+
+impl AsPrimitive<f32> for f64 {
+    ghost As = { λ value result. canonicalize result ≡ rounded binary32 value };
+
+    #[inline]
+    fn as_(self) -> f32 {
+        self as f32
+    }
+}

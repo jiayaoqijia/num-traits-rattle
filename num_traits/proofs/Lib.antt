@@ -1,0 +1,157 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- The answers to the goals that the default tactic leaves.
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+pub mod Bits
+pub mod Powers
+pub mod Squaring
+pub mod Text
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌
+from Rattle.core.specs.Numbers.Radix use ParsesNatural
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.num_traits.crate.needs use
+    pow-checked_pow-loop-exp-preserved-goal, pow-pow-loop-exp-preserved-goal,
+    num-impl-Num-for-u8-from_str_radix-returns-goal, num-impl-Num-for-u16-from_str_radix-returns-goal,
+    num-impl-Num-for-u32-from_str_radix-returns-goal, num-impl-Num-for-u64-from_str_radix-returns-goal,
+    num-impl-Num-for-u128-from_str_radix-returns-goal, num-impl-Num-for-usize-from_str_radix-returns-goal,
+    ops-checked-impl-CheckedShl-for-usize-checked_shl-returns-goal,
+    ops-checked-impl-CheckedShr-for-usize-checked_shr-returns-goal,
+    ops-wrapping-impl-WrappingShl-for-usize-wrapping_shl-returns-goal,
+    ops-wrapping-impl-WrappingShr-for-usize-wrapping_shr-returns-goal
+from Rattle.num_traits.crate.proofs.Squaring use checked_value, round, round_wrapping, wrap_congruent
+from Rattle.num_traits.crate.proofs.Text use reads_natural
+from RattleIntegers.Integer use modulo, ◌*ℤ◌
+from RattleGenerated.Prelude use usize_bits
+from native.Bits use two-pow-lt-two-pow
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use ap, subst, sym, ◌∙◌, ◌≡◌
+
+-- A word's width is known by its power of two, and a shift needs the width itself.
+pub same_exponent : (a b : ℕ) → 2 ^ a ≡ 2 ^ b → a ≡ b
+same_exponent a b same =
+    let cases : (a < b) ⊎ ((a ≡ b) ⊎ (b < a)) = omega in
+    elim cases [
+      | inl less ↦ absurd (omega (two-pow-lt-two-pow a b less))
+      | inr rest ↦ elim rest [ inl equal ↦ equal | inr more ↦ absurd (omega (two-pow-lt-two-pow b a more)) ]
+    ]
+
+pub ruleset default_tactic = (auto, same_exponent)
+
+-- ---- Shifts of a word
+
+pub ops-checked-impl-CheckedShl-for-usize-checked_shl-returns {𝓁} :
+    ops-checked-impl-CheckedShl-for-usize-checked_shl-returns-goal {𝓁}
+ops-checked-impl-CheckedShl-for-usize-checked_shl-returns known =
+    let width : usize_bits ≡ 64 = same_exponent usize_bits 64
+        (sym known.target-width ∙ known.wide_words.address_space) in
+    grind (auto, width)
+
+pub ops-checked-impl-CheckedShr-for-usize-checked_shr-returns {𝓁} :
+    ops-checked-impl-CheckedShr-for-usize-checked_shr-returns-goal {𝓁}
+ops-checked-impl-CheckedShr-for-usize-checked_shr-returns known =
+    let width : usize_bits ≡ 64 = same_exponent usize_bits 64
+        (sym known.target-width ∙ known.wide_words.address_space) in
+    grind (auto, width)
+
+pub ops-wrapping-impl-WrappingShl-for-usize-wrapping_shl-returns {𝓁} :
+    ops-wrapping-impl-WrappingShl-for-usize-wrapping_shl-returns-goal {𝓁}
+ops-wrapping-impl-WrappingShl-for-usize-wrapping_shl-returns known =
+    let width : usize_bits ≡ 64 = same_exponent usize_bits 64
+        (sym known.target-width ∙ known.wide_words.address_space) in
+    grind (auto, width)
+
+pub ops-wrapping-impl-WrappingShr-for-usize-wrapping_shr-returns {𝓁} :
+    ops-wrapping-impl-WrappingShr-for-usize-wrapping_shr-returns-goal {𝓁}
+ops-wrapping-impl-WrappingShr-for-usize-wrapping_shr-returns known =
+    let width : usize_bits ≡ 64 = same_exponent usize_bits 64
+        (sym known.target-width ∙ known.wide_words.address_space) in
+    grind (auto, width)
+
+-- ---- Text in a radix
+
+pub num-impl-Num-for-u8-from_str_radix-returns {𝓁} : num-impl-Num-for-u8-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-u8-from_str_radix-returns known =
+    reads_natural 8 _ _ _ known.from_str_radix.ensures.parses known.from_str_radix.ensures.radix
+
+pub num-impl-Num-for-u16-from_str_radix-returns {𝓁} : num-impl-Num-for-u16-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-u16-from_str_radix-returns known =
+    reads_natural 16 _ _ _ known.from_str_radix.ensures.parses known.from_str_radix.ensures.radix
+
+pub num-impl-Num-for-u32-from_str_radix-returns {𝓁} : num-impl-Num-for-u32-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-u32-from_str_radix-returns known =
+    reads_natural 32 _ _ _ known.from_str_radix.ensures.parses known.from_str_radix.ensures.radix
+
+pub num-impl-Num-for-u64-from_str_radix-returns {𝓁} : num-impl-Num-for-u64-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-u64-from_str_radix-returns known =
+    reads_natural 64 _ _ _ known.from_str_radix.ensures.parses known.from_str_radix.ensures.radix
+
+pub num-impl-Num-for-u128-from_str_radix-returns {𝓁} : num-impl-Num-for-u128-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-u128-from_str_radix-returns known =
+    reads_natural 128 _ _ _ known.from_str_radix.ensures.parses known.from_str_radix.ensures.radix
+
+pub num-impl-Num-for-usize-from_str_radix-returns {𝓁} : num-impl-Num-for-usize-from_str_radix-returns-goal {𝓁}
+num-impl-Num-for-usize-from_str_radix-returns known =
+    let width : usize_bits ≡ 64 = same_exponent usize_bits 64
+        (sym known.target-width ∙ known.wide_words.address_space) in
+    let parses =
+      subst (λ bits. ParsesNatural known.args.radix! (2 ^ bits - 1) known.args.str!.now known.from_str_radix.result)
+        width known.from_str_radix.ensures.parses in
+    reads_natural 64 _ _ _ parses known.from_str_radix.ensures.radix
+
+-- ---- Powers by squaring
+
+pub pow-checked_pow-loop-exp-preserved {𝓁} : pow-checked_pow-loop-exp-preserved-goal {𝓁}
+pow-checked_pow-loop-exp-preserved generics known =
+    let int = generics.T-Integral.int in
+    let e = known.loop-exp.exp in
+    let acc = int known.loop-exp.acc in
+    let base = int known.loop-exp.base in
+    let parity : ((e % 2 ≡ 1) × (int known.if-exp-eq1.acc ≡ acc *ℤ base))
+        ⊎ (¬ (e % 2 ≡ 1) × (int known.if-exp-eq1.acc ≡ acc)) =
+      elim known.if-exp-eq1.branch [
+        | inl way ↦
+          inl (way.if-exp-eq1.is,
+            ap int way.acc-is
+            ∙ checked_value _ _ int _ _ _ way.checked_mul-acc.ensures.value way.in_ok-acc.is)
+        | inr way ↦ inr (way.if-exp-eq1.is, ap int way.acc-is)
+      ] in
+    let square : ((0 < e / 2) × (int known.if-exp-gt0.base ≡ base *ℤ base)) ⊎ (e / 2 ≡ 0) =
+      elim known.if-exp-gt0.branch [
+        | inl way ↦
+          inl (omega (way.if-exp-gt0.is, known.exp.is),
+            ap int way.base-is
+            ∙ checked_value _ _ int _ _ _ way.checked_mul-base.ensures.value way.in_ok-base.is)
+        | inr way ↦ inr (omega (way.if-exp-gt0.is, known.exp.is))
+      ] in
+    rw known.exp.is
+      (round acc base (int known.if-exp-eq1.acc) (int known.if-exp-gt0.base) e parity square
+        ∙ known.loop-exp.invariant)
+
+pub pow-pow-loop-exp-preserved {𝓁} : pow-pow-loop-exp-preserved-goal {𝓁}
+pow-pow-loop-exp-preserved generics known =
+    let int = generics.T-Integral.int in
+    let m = 2 ^ generics.T-Integral.bits in
+    let e = known.loop-exp.exp in
+    let acc = int known.loop-exp.acc in
+    let base = int known.loop-exp.base in
+    let parity : ((e % 2 ≡ 1) × (modulo (int known.if-exp-eq1.acc) m ≡ modulo (acc *ℤ base) m))
+        ⊎ (¬ (e % 2 ≡ 1) × (int known.if-exp-eq1.acc ≡ acc)) =
+      elim known.if-exp-eq1.branch [
+        | inl way ↦
+          inl (way.if-exp-eq1.is,
+            ap (λ value. modulo (int value) m) way.acc-is
+            ∙ ap (λ n. modulo n m) way.wrapping_mul-acc.ensures.value
+            ∙ wrap_congruent generics.T-Integral.signed generics.T-Integral.bits (acc *ℤ base))
+        | inr way ↦ inr (way.if-exp-eq1.is, ap int way.acc-is)
+      ] in
+    let square : modulo (int known.wrapping_mul-base.result) m ≡ modulo (base *ℤ base) m =
+      ap (λ n. modulo n m) known.wrapping_mul-base.ensures.value
+      ∙ wrap_congruent generics.T-Integral.signed generics.T-Integral.bits (base *ℤ base) in
+    rw known.exp.is
+      (round_wrapping m omega acc base (int known.if-exp-eq1.acc) (int known.wrapping_mul-base.result) e parity
+        square
+        ∙ known.loop-exp.invariant)

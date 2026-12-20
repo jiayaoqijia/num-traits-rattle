@@ -1,0 +1,12 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What the example's function is to give.
+
+from RattleIntegers.Integer use pos, ℤ, ◌+ℤ◌
+from std.List use List, [], ◌∷◌
+
+-- The sum of the integers that the numbers stand for.
+abbrev pub sum : {A : Type 0} → (A → ℤ) → List A → ℤ
+sum int [] = pos 0
+sum int (x ∷ rest) = int x +ℤ sum int rest

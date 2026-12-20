@@ -1,0 +1,15 @@
+{
+  "name": "num-traits-rattle",
+  "owner": {
+    "name": "jiayaoqijia",
+    "url": "https://github.com/jiayaoqijia"
+  },
+  "description": "Use num-traits-rattle, the numeric traits of Rust's num-traits for Rattle with proved contracts: checked, wrapping, saturating and Euclidean arithmetic, casts, powers and bits of the primitive integers, for generic code.",
+  "plugins": [
+    {
+      "name": "num-traits-rattle",
+      "source": "./",
+      "description": "Use num-traits-rattle, the numeric traits of Rust's num-traits for Rattle with proved contracts: checked, wrapping, saturating and Euclidean arithmetic, casts, powers and bits of the primitive integers, for generic code."
+    }
+  ]
+}

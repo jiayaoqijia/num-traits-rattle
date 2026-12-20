@@ -1,0 +1,12 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Arithmetic that says what happens when a result doesn't fit.
+
+pub mod bytes;
+pub mod checked;
+pub mod euclid;
+pub mod mul_add;
+pub mod overflowing;
+pub mod saturating;
+pub mod wrapping;

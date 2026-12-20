@@ -1,0 +1,303 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The traits for `Wrapping<T>`, which holds a number whose operators wrap around.
+//!
+//! Each impl hands on to the number inside, and its contract is that number's.
+
+use crate::bounds::Bounded;
+use crate::cast::{FromPrimitive, NumCast, ToPrimitive};
+use crate::identities::{One, Zero};
+use crate::integral::Integral;
+use crate::num::{Num, NumOps};
+use crate::ops::wrapping::{WrappingAdd, WrappingMul, WrappingNeg, WrappingShl, WrappingShr, WrappingSub};
+use crate::sign::{Signed, Unsigned};
+use core::num::Wrapping;
+use std::ops::{Add, Mul, Neg, Sub};
+
+impl<T: Zero> Zero for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>>,
+{
+    ghost zero = { record { field-0 = T-Zero.zero } };
+    ghost IsZero = { λ it. T-Zero.IsZero it.field-0 };
+
+    #[inline]
+    fn zero() -> Self {
+        Wrapping(T::zero())
+    }
+
+    #[inline]
+    fn set_zero(&mut self) {
+        self.0.set_zero();
+    }
+
+    #[inline]
+    fn is_zero(&self) -> bool {
+        self.0.is_zero()
+    }
+}
+
+impl<T: One> One for Wrapping<T>
+where
+    Wrapping<T>: Mul<Output = Wrapping<T>>,
+{
+    ghost one = { record { field-0 = T-One.one } };
+
+    #[inline]
+    fn one() -> Self {
+        Wrapping(T::one())
+    }
+
+    #[inline]
+    fn set_one(&mut self) {
+        self.0.set_one();
+    }
+
+    #[inline]
+    fn is_one(&self) -> bool {
+        self.0.is_one()
+    }
+}
+
+impl<T: Bounded> Bounded for Wrapping<T> {
+    ghost min_value = { record { field-0 = T-Bounded.min_value } };
+    ghost max_value = { record { field-0 = T-Bounded.max_value } };
+
+    #[inline]
+    fn min_value() -> Self {
+        Wrapping(T::min_value())
+    }
+
+    #[inline]
+    fn max_value() -> Self {
+        Wrapping(T::max_value())
+    }
+}
+
+impl<T: Integral> Integral for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    ghost signed = { T-Integral.signed };
+    ghost bits = { T-Integral.bits };
+    ghost int = { λ it. T-Integral.int it.field-0 };
+
+    #[inline]
+    fn in_range(&self) {
+        self.0.in_range();
+    }
+}
+
+// ---- Wrapping arithmetic
+
+impl<T: WrappingAdd> WrappingAdd for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_add(&self, v: &Self) -> Self {
+        Wrapping(self.0.wrapping_add(&v.0))
+    }
+}
+
+impl<T: WrappingSub> WrappingSub for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>> + Sub<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_sub(&self, v: &Self) -> Self {
+        Wrapping(self.0.wrapping_sub(&v.0))
+    }
+}
+
+impl<T: WrappingMul> WrappingMul for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_mul(&self, v: &Self) -> Self {
+        Wrapping(self.0.wrapping_mul(&v.0))
+    }
+}
+
+impl<T: WrappingNeg> WrappingNeg for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_neg(&self) -> Self {
+        Wrapping(self.0.wrapping_neg())
+    }
+}
+
+impl<T: WrappingShl> WrappingShl for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_shl(&self, rhs: u32) -> Self {
+        Wrapping(self.0.wrapping_shl(rhs))
+    }
+}
+
+impl<T: WrappingShr> WrappingShr for Wrapping<T>
+where
+    Wrapping<T>: Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>,
+{
+    #[inline]
+    fn wrapping_shr(&self, rhs: u32) -> Self {
+        Wrapping(self.0.wrapping_shr(rhs))
+    }
+}
+
+// ---- Text and signs
+
+impl<T: Num> Num for Wrapping<T>
+where
+    Wrapping<T>: NumOps,
+{
+    type FromStrRadixErr = T::FromStrRadixErr;
+
+    ghost FromStrRadix = {
+        λ text radix result.
+          elim result [
+            | Ok it ↦ T-Num.FromStrRadix text radix (Ok it.field-0)
+            | Err error ↦ T-Num.FromStrRadix text radix (Err error)
+          ]
+    };
+
+    #[inline]
+    fn from_str_radix(str: &str, radix: u32) -> Result<Self, T::FromStrRadixErr> {
+        match T::from_str_radix(str, radix) {
+            Ok(inside) => Ok(Wrapping(inside)),
+            Err(error) => Err(error),
+        }
+    }
+}
+
+impl<T: Signed> Signed for Wrapping<T>
+where
+    Wrapping<T>: Num + Neg<Output = Wrapping<T>>,
+{
+    ghost Abs = { λ value result. T-Signed.Abs value.field-0 result.field-0 };
+    ghost AbsSub = { λ value other result. T-Signed.AbsSub value.field-0 other.field-0 result.field-0 };
+    ghost Signum = { λ value result. T-Signed.Signum value.field-0 result.field-0 };
+    ghost IsPositive = { λ value. T-Signed.IsPositive value.field-0 };
+    ghost IsNegative = { λ value. T-Signed.IsNegative value.field-0 };
+
+    #[inline]
+    fn abs(&self) -> Self {
+        Wrapping(self.0.abs())
+    }
+
+    #[inline]
+    fn abs_sub(&self, other: &Self) -> Self {
+        Wrapping(self.0.abs_sub(&other.0))
+    }
+
+    #[inline]
+    fn signum(&self) -> Self {
+        Wrapping(self.0.signum())
+    }
+
+    #[inline]
+    fn is_positive(&self) -> bool {
+        self.0.is_positive()
+    }
+
+    #[inline]
+    fn is_negative(&self) -> bool {
+        self.0.is_negative()
+    }
+}
+
+impl<T: Unsigned> Unsigned for Wrapping<T> where Wrapping<T>: Num {}
+
+// ---- Conversions
+
+macro_rules! to_primitive {
+    ($($method:ident $To:ident;)*) => {
+        impl<T: ToPrimitive> ToPrimitive for Wrapping<T> {
+            ghost whole = { λ value. T-ToPrimitive.whole value.field-0 };
+            ghost to_i128 = { λ value. T-ToPrimitive.to_i128 value.field-0 };
+            ghost to_u128 = { λ value. T-ToPrimitive.to_u128 value.field-0 };
+            ghost to_f64 = { λ value. T-ToPrimitive.to_f64 value.field-0 };
+            ghost to_f32 = { λ value. T-ToPrimitive.to_f32 value.field-0 };
+
+            $(
+                #[inline]
+                fn $method(&self) -> Option<$To> {
+                    self.0.$method()
+                }
+            )*
+        }
+    };
+}
+
+to_primitive! {
+    to_isize isize; to_i8 i8; to_i16 i16; to_i32 i32; to_i64 i64; to_i128 i128;
+    to_usize usize; to_u8 u8; to_u16 u16; to_u32 u32; to_u64 u64; to_u128 u128;
+    to_f32 f32; to_f64 f64;
+}
+
+macro_rules! from_primitive {
+    ($($method:ident $From:ident;)*) => {
+        impl<T: FromPrimitive> FromPrimitive for Wrapping<T> {
+            ghost FromInt = {
+                λ n result.
+                  elim result [
+                    | Some it ↦ T-FromPrimitive.FromInt n (Some it.field-0)
+                    | None ↦ T-FromPrimitive.FromInt n None
+                  ]
+            };
+            ghost FromI128 = {
+                λ n result.
+                  elim result [
+                    | Some it ↦ T-FromPrimitive.FromI128 n (Some it.field-0)
+                    | None ↦ T-FromPrimitive.FromI128 n None
+                  ]
+            };
+            ghost FromU128 = {
+                λ n result.
+                  elim result [
+                    | Some it ↦ T-FromPrimitive.FromU128 n (Some it.field-0)
+                    | None ↦ T-FromPrimitive.FromU128 n None
+                  ]
+            };
+
+            $(
+                #[inline]
+                fn $method(n: $From) -> Option<Self> {
+                    match T::$method(n) {
+                        Some(inside) => Some(Wrapping(inside)),
+                        None => None,
+                    }
+                }
+            )*
+        }
+    };
+}
+
+from_primitive! {
+    from_isize isize; from_i8 i8; from_i16 i16; from_i32 i32; from_i64 i64; from_i128 i128;
+    from_usize usize; from_u8 u8; from_u16 u16; from_u32 u32; from_u64 u64; from_u128 u128;
+}
+
+impl<T: NumCast> NumCast for Wrapping<T> {
+    ghost From = {
+        λ whole signed unsigned result.
+          elim result [
+            | Some it ↦ T-NumCast.From whole signed unsigned (Some it.field-0)
+            | None ↦ T-NumCast.From whole signed unsigned None
+          ]
+    };
+
+    #[inline]
+    fn from<U: ToPrimitive + Copy>(n: U) -> Option<Self> {
+        match T::from(n) {
+            Some(inside) => Some(Wrapping(inside)),
+            None => None,
+        }
+    }
+}

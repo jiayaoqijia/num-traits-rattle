@@ -1,0 +1,30 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What each loop keeps, and why it ends.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌^◌
+use Rattle.num_traits.crate.given {𝓁} as asked_for
+from Rattle.num_traits.specs use power
+from RattleIntegers.Integer use modulo, ℤ, ◌*ℤ◌
+from std.Path use ◌≡◌
+
+-- The power that is still to come, times what is gathered, is the whole power: modulo 2 ^ bits where the products
+-- wrap around, and exactly where they are checked.
+abbrev pub pow-pow : (g : _) → asked_for.pow-pow-given g
+pow-pow g = record {
+  loop-exp = λ now.
+      modulo (g.T-Integral.int now.acc *ℤ power (g.T-Integral.int now.base) now.exp) (2 ^ g.T-Integral.bits)
+        ≡ modulo (power (g.T-Integral.int now.args.base) now.args.exp) (2 ^ g.T-Integral.bits);
+  loop-exp-measure = λ now. now.exp;
+}
+
+abbrev pub pow-checked_pow : (g : _) → asked_for.pow-checked_pow-given g
+pow-checked_pow g = record {
+  loop-exp = λ now.
+      g.T-Integral.int now.acc *ℤ power (g.T-Integral.int now.base) now.exp
+        ≡ power (g.T-Integral.int now.args.base) now.args.exp;
+  loop-exp-measure = λ now. now.exp;
+}

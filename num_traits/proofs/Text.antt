@@ -1,0 +1,36 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What Rattle's library says of reading an unsigned integer is what `Num` promises.
+
+from Prim.Native.Nat use ℕ, ◌-◌, ◌^◌, ◌≤◌
+from Rattle.core.specs.Numbers.Radix use IsRadix, ParsesNatural, ReadsAs
+from Rattle.num_traits.specs use Fits, FromStrRadix, ReadsInteger
+from RattleGenerated.Prelude use Ok, Result
+from RattleIntegers.Integer use pos
+from RattleIntegers.Proofs.Integer use integers
+from std.Bool use false
+from std.List use List
+from std.Logic use inl, inr
+from std.Path use refl, subst, ◌≡◌
+
+pub reads_natural : {Error : Type 0} (bits radix : ℕ) (text : List ℕ) (result : Result ℕ Error)
+    → ParsesNatural radix (2 ^ bits - 1) text result
+    → IsRadix radix
+    → FromStrRadix false bits pos text radix result
+reads_natural bits radix text result parses is_radix =
+    (is_radix, λ value. (
+      λ ok.
+        let read = (parses value).0 ok in
+        let small : value ≤ 2 ^ bits - 1 = read.1 in
+        let fits : Fits false bits (pos value) = grind integers in
+        ((value, inl (read.0, refl)), fits),
+      λ reads.
+        let fits : Fits false bits (pos value) = reads.1 in
+        let small : value ≤ 2 ^ bits - 1 = grind integers in
+        elim reads.0.1 [
+          | inl plain ↦
+            let same : reads.0.0 ≡ value = grind integers in
+            (parses value).1 (subst (ReadsAs radix text) same plain.0, small)
+          | inr negative ↦ absurd (cc negative.0)
+        ]))

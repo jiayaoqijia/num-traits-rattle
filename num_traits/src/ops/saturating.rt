@@ -1,0 +1,89 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Arithmetic that stops at the ends of the range.
+
+use crate::integral::Integral;
+use std::ops::{Add, Mul, Sub};
+
+/// Adding and subtracting that stop at the ends of the range, by value. The Rust crate keeps this trait for
+/// `PrimInt`, and prefers the three below.
+pub trait Saturating: Integral {
+    fn saturating_add(self, v: Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.clamp Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self +ℤ Self-Integral.int v)
+        };
+
+    fn saturating_sub(self, v: Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.clamp Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self -ℤ Self-Integral.int v)
+        };
+}
+
+/// Adds, and gives the nearest end of the range if the sum is out of it.
+pub trait SaturatingAdd: Add<Self, Output = Self> + Integral {
+    fn saturating_add(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.clamp Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now +ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Subtracts, and gives the nearest end of the range if the difference is out of it.
+pub trait SaturatingSub: Sub<Self, Output = Self> + Integral {
+    fn saturating_sub(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.clamp Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now -ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Multiplies, and gives the nearest end of the range if the product is out of it.
+pub trait SaturatingMul: Mul<Self, Output = Self> + Integral {
+    fn saturating_mul(&self, v: &Self) -> Self
+        ensures {
+            Self-Integral.int result ≡ specs.clamp Self-Integral.signed Self-Integral.bits
+              (Self-Integral.int self.now *ℤ Self-Integral.int v.now)
+        };
+}
+
+macro_rules! integers {
+    ($($T:ident)*) => {$(
+        impl Saturating for $T {
+            #[inline]
+            fn saturating_add(self, v: $T) -> $T {
+                <$T>::saturating_add(self, v)
+            }
+
+            #[inline]
+            fn saturating_sub(self, v: $T) -> $T {
+                <$T>::saturating_sub(self, v)
+            }
+        }
+
+        impl SaturatingAdd for $T {
+            #[inline]
+            fn saturating_add(&self, v: &$T) -> $T {
+                <$T>::saturating_add(*self, *v)
+            }
+        }
+
+        impl SaturatingSub for $T {
+            #[inline]
+            fn saturating_sub(&self, v: &$T) -> $T {
+                <$T>::saturating_sub(*self, *v)
+            }
+        }
+
+        impl SaturatingMul for $T {
+            #[inline]
+            fn saturating_mul(&self, v: &$T) -> $T {
+                <$T>::saturating_mul(*self, *v)
+            }
+        }
+    )*};
+}
+
+integers!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);

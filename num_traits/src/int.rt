@@ -1,0 +1,315 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! `PrimInt`: what the primitive integers have in common, with their methods on bits.
+
+use crate::bounds::Bounded;
+use crate::cast::{AsPrimitive, NumCast};
+use crate::integral::Integral;
+use crate::num::Num;
+use crate::ops::checked::{CheckedAdd, CheckedDiv, CheckedMul, CheckedSub};
+use crate::ops::saturating::Saturating;
+use crate::ops::wrapping::{WrappingShl, WrappingShr};
+use core::ops::{BitAnd, BitOr, BitXor, Not};
+
+/// A primitive integer.
+///
+/// The contracts read a number's bits as `specs.pattern bits (int self)`: the natural number below 2 ^ bits that is
+/// the integer modulo 2 ^ bits, which for a signed type is its two's complement.
+///
+/// The Rust crate also asks for `Shl<usize>` and `Shr<usize>`, which Rattle's integers don't have, and gives
+/// `leading_ones`, `trailing_ones` and `reverse_bits` default bodies. Here each type writes them.
+pub trait PrimInt:
+    Integral
+    + Copy
+    + Num
+    + NumCast
+    + Bounded
+    + PartialOrd
+    + Ord
+    + Eq
+    + Not<Output = Self>
+    + BitAnd<Output = Self>
+    + BitOr<Output = Self>
+    + BitXor<Output = Self>
+    + CheckedAdd
+    + CheckedSub
+    + CheckedMul
+    + CheckedDiv
+    + Saturating
+{
+    /// How many bits are one.
+    fn count_ones(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            result ≡ specs.count_ones bits own
+        };
+
+    /// How many bits are zero.
+    fn count_zeros(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            result + specs.count_ones bits own ≡ bits
+        };
+
+    /// How many ones stand above the highest zero.
+    fn leading_ones(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.LeadingZeros bits (specs.complement bits own) result
+        };
+
+    /// How many zeros stand above the highest one. For 0 that is every bit.
+    fn leading_zeros(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.LeadingZeros bits own result
+        };
+
+    /// How many ones stand below the lowest zero.
+    fn trailing_ones(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.TrailingZeros bits (specs.complement bits own) result
+        };
+
+    /// How many zeros stand below the lowest one. For 0 that is every bit.
+    fn trailing_zeros(self) -> u32
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.TrailingZeros bits own result
+        };
+
+    /// The bits moved up by `n` places, modulo the width. Those that leave at the top come in at the bottom.
+    fn rotate_left(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.pattern bits (Self-Integral.int result) ≡ specs.rotate_left bits own n
+        };
+
+    /// The bits moved down by `n` places, modulo the width. Those that leave at the bottom come in at the top.
+    fn rotate_right(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.pattern bits (Self-Integral.int result) ≡ specs.rotate_right bits own n
+        };
+
+    /// The bits moved up by `n` places, with zeros below. As the Rust crate does in a release build, it takes `n`
+    /// modulo the width, where a debug build of the crate panics for an `n` of the width or more.
+    fn signed_shl(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            Self-Integral.int result ≡ specs.shifted_left Self-Integral.signed bits (Self-Integral.int self) (n % bits)
+        };
+
+    /// The number read as signed and divided by 2 ^ `n`, rounded down, so the sign's bit fills the top. `n` is taken
+    /// modulo the width, as in `signed_shl`.
+    fn signed_shr(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed bits
+                (specs.shifted_right (specs.wrap true bits (Self-Integral.int self)) (n % bits))
+        };
+
+    /// The same as `signed_shl`: moving up doesn't look at the sign.
+    fn unsigned_shl(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            Self-Integral.int result ≡ specs.shifted_left Self-Integral.signed bits (Self-Integral.int self) (n % bits)
+        };
+
+    /// The bits moved down by `n` places, with zeros above. `n` is taken modulo the width, as in `signed_shl`.
+    fn unsigned_shr(self, n: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed bits (pos (own / 2 ^ (n % bits)))
+        };
+
+    /// The bytes in the other order.
+    fn swap_bytes(self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.SwapsBytes (bits / 8) own (specs.pattern bits (Self-Integral.int result))
+        };
+
+    /// The bits in the other order.
+    fn reverse_bits(self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.ReversesBits bits own (specs.pattern bits (Self-Integral.int result))
+        };
+
+    /// Reads a number whose bytes are in big-endian order. This target is little-endian, so the bytes are swapped.
+    fn from_be(x: Self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            specs.SwapsBytes (bits / 8) (specs.pattern bits (Self-Integral.int x))
+                (specs.pattern bits (Self-Integral.int result))
+        };
+
+    /// Reads a number whose bytes are in little-endian order. This target is little-endian, so it is the same number.
+    fn from_le(x: Self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            result ≡ x
+        };
+
+    /// The number with its bytes in big-endian order. This target is little-endian, so the bytes are swapped.
+    fn to_be(self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            let own = specs.pattern bits (Self-Integral.int self) in
+            specs.SwapsBytes (bits / 8) own (specs.pattern bits (Self-Integral.int result))
+        };
+
+    /// The number with its bytes in little-endian order. This target is little-endian, so it is the same number.
+    fn to_le(self) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            result ≡ self
+        };
+
+    /// `self` to the power `exp`, modulo 2 ^ bits, as the Rust crate gives in a release build. A debug build of the
+    /// crate panics when the power doesn't fit.
+    fn pow(self, exp: u32) -> Self
+        ensures {
+            let bits = Self-Integral.bits in
+            Self-Integral.int result ≡ specs.wrap Self-Integral.signed bits (specs.power (Self-Integral.int self) exp)
+        };
+}
+
+macro_rules! primint {
+    ($($T:ident $Twin:ident $signed_shr:ident $unsigned_shr:ident;)*) => {$(
+        impl PrimInt for $T {
+            #[inline]
+            fn count_ones(self) -> u32 {
+                <$T>::count_ones(self)
+            }
+
+            #[inline]
+            fn count_zeros(self) -> u32 {
+                <$T>::count_zeros(self)
+            }
+
+            #[inline]
+            fn leading_ones(self) -> u32 {
+                <$T>::leading_ones(self)
+            }
+
+            #[inline]
+            fn leading_zeros(self) -> u32 {
+                <$T>::leading_zeros(self)
+            }
+
+            #[inline]
+            fn trailing_ones(self) -> u32 {
+                <$T>::trailing_ones(self)
+            }
+
+            #[inline]
+            fn trailing_zeros(self) -> u32 {
+                <$T>::trailing_zeros(self)
+            }
+
+            #[inline]
+            fn swap_bytes(self) -> $T {
+                <$T>::swap_bytes(self)
+            }
+
+            #[inline]
+            fn reverse_bits(self) -> $T {
+                <$T>::reverse_bits(self)
+            }
+
+            #[inline]
+            fn to_be(self) -> $T {
+                <$T>::to_be(self)
+            }
+
+            #[inline]
+            fn to_le(self) -> $T {
+                <$T>::to_le(self)
+            }
+
+            #[inline]
+            fn rotate_left(self, n: u32) -> $T {
+                <$T>::rotate_left(self, n)
+            }
+
+            #[inline]
+            fn rotate_right(self, n: u32) -> $T {
+                <$T>::rotate_right(self, n)
+            }
+
+            #[inline]
+            fn from_be(x: $T) -> $T {
+                <$T>::from_be(x)
+            }
+
+            #[inline]
+            fn from_le(x: $T) -> $T {
+                <$T>::from_le(x)
+            }
+
+            #[inline]
+            fn signed_shl(self, n: u32) -> $T {
+                WrappingShl::wrapping_shl(&self, n)
+            }
+
+            #[inline]
+            fn unsigned_shl(self, n: u32) -> $T {
+                WrappingShl::wrapping_shl(&self, n)
+            }
+
+            #[inline]
+            fn signed_shr(self, n: u32) -> $T {
+                primint!(@ own $signed_shr self, n, $T, $Twin)
+            }
+
+            #[inline]
+            fn unsigned_shr(self, n: u32) -> $T {
+                primint!(@ own $unsigned_shr self, n, $T, $Twin)
+            }
+
+            #[inline]
+            fn pow(self, exp: u32) -> $T {
+                <$T>::wrapping_pow(self, exp)
+            }
+        }
+    )*};
+    // A shift down of the type's own kind.
+    (@ own own $value:expr, $n:expr, $T:ident, $Twin:ident) => {
+        WrappingShr::wrapping_shr(&$value, $n)
+    };
+    // One of the other kind: as the type of the same width and the other sign, shifted there, and back.
+    (@ own twin $value:expr, $n:expr, $T:ident, $Twin:ident) => {{
+        let other = <$T as AsPrimitive<$Twin>>::as_($value);
+        <$Twin as AsPrimitive<$T>>::as_(WrappingShr::wrapping_shr(&other, $n))
+    }};
+}
+
+primint! {
+    u8 i8 twin own;
+    u16 i16 twin own;
+    u32 i32 twin own;
+    u64 i64 twin own;
+    u128 i128 twin own;
+    usize isize twin own;
+    i8 u8 own twin;
+    i16 u16 own twin;
+    i32 u32 own twin;
+    i64 u64 own twin;
+    i128 u128 own twin;
+    isize usize own twin;
+}

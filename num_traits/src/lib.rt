@@ -1,0 +1,35 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The numeric traits of the Rust crate `num-traits`, with contracts.
+
+#![targets("x86_64-linux")]
+#![total]
+
+pub mod bounds;
+pub mod cast;
+pub mod identities;
+pub mod int;
+pub mod integral;
+pub mod num;
+pub mod ops;
+pub mod pow;
+pub mod sign;
+pub mod wrappers;
+
+pub use int::PrimInt;
+pub use pow::{checked_pow, pow, Pow};
+pub use cast::{cast, AsPrimitive, FromPrimitive, NumCast, ToPrimitive};
+pub use bounds::Bounded;
+pub use identities::{one, zero, ConstOne, ConstZero, One, Zero};
+pub use integral::Integral;
+pub use num::{clamp, clamp_max, clamp_min, Num, NumAssign, NumAssignOps, NumAssignRef, NumOps, NumRef, RefNum};
+pub use ops::bytes::{FromBytes, ToBytes};
+pub use ops::checked::{
+    CheckedAdd, CheckedDiv, CheckedMul, CheckedNeg, CheckedRem, CheckedShl, CheckedShr, CheckedSub,
+};
+pub use ops::euclid::{CheckedEuclid, Euclid};
+pub use ops::mul_add::{MulAdd, MulAddAssign};
+pub use ops::saturating::{Saturating, SaturatingAdd, SaturatingMul, SaturatingSub};
+pub use ops::wrapping::{WrappingAdd, WrappingMul, WrappingNeg, WrappingShl, WrappingShr, WrappingSub};
+pub use sign::{abs, abs_sub, signum, Signed, Unsigned};

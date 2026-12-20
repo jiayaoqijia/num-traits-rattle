@@ -1,0 +1,88 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! The least and the greatest number of a type.
+
+/// A type with a least and a greatest number.
+pub trait Bounded {
+    ghost min_value: { Self };
+    ghost max_value: { Self };
+
+    /// Returns the least finite number of the type.
+    fn min_value() -> Self
+        ensures { result ≡ min_value };
+
+    /// Returns the greatest finite number of the type.
+    fn max_value() -> Self
+        ensures { result ≡ max_value };
+}
+
+/// A type with a least number.
+pub trait LowerBounded {
+    ghost min_value: { Self };
+
+    /// Returns the least finite number of the type.
+    fn min_value() -> Self
+        ensures { result ≡ min_value };
+}
+
+impl<T: Bounded> LowerBounded for T {
+    ghost min_value = { T-Bounded.min_value };
+
+    #[inline]
+    fn min_value() -> T {
+        Bounded::min_value()
+    }
+}
+
+/// A type with a greatest number.
+pub trait UpperBounded {
+    ghost max_value: { Self };
+
+    /// Returns the greatest finite number of the type.
+    fn max_value() -> Self
+        ensures { result ≡ max_value };
+}
+
+impl<T: Bounded> UpperBounded for T {
+    ghost max_value = { T-Bounded.max_value };
+
+    #[inline]
+    fn max_value() -> T {
+        Bounded::max_value()
+    }
+}
+
+macro_rules! integers {
+    ($($T:ident $min:path, $max:path;)*) => {$(
+        impl Bounded for $T {
+            ghost min_value = { $min };
+            ghost max_value = { $max };
+
+            #[inline]
+            fn min_value() -> $T {
+                <$T>::MIN
+            }
+
+            #[inline]
+            fn max_value() -> $T {
+                <$T>::MAX
+            }
+        }
+    )*};
+}
+
+integers! {
+    u8 specs::unsigned_zero, specs::Bounds::max_u8;
+    u16 specs::unsigned_zero, specs::Bounds::max_u16;
+    u32 specs::unsigned_zero, specs::Bounds::max_u32;
+    u64 specs::unsigned_zero, specs::Bounds::max_u64;
+    u128 specs::unsigned_zero, specs::Bounds::max_u128;
+    usize specs::unsigned_zero, specs::Bounds::max_u64;
+    i8 specs::Bounds::min_i8, specs::Bounds::max_i8;
+    i16 specs::Bounds::min_i16, specs::Bounds::max_i16;
+    i32 specs::Bounds::min_i32, specs::Bounds::max_i32;
+    i64 specs::Bounds::min_i64, specs::Bounds::max_i64;
+    i128 specs::Bounds::min_i128, specs::Bounds::max_i128;
+    isize specs::Bounds::min_i64, specs::Bounds::max_i64;
+}

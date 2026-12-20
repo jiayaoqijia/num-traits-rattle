@@ -1,0 +1,84 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- Powers modulo a number: what lets a power be taken in parts, and a signed number's power through its bits.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌<◌, ◌^◌
+from Rattle.core.specs.Lemmas.Numbers.Integers.Signed use power_is
+from Rattle.core.specs.Numbers.Int use power, signed
+from RattleIntegers.Integer use magnitude, modulo, pos, ℤ, ◌*ℤ◌
+from RattleIntegers.Proofs.Integer use integers
+from RattleIntegers.Proofs.Modulo use modulo-lt, modulo-mul
+from native.Nat use mod-eq_of_lt, mod-mod, mul-mod, pow-add, pow-suc, pow-zero
+from std.Logic use inl, inr
+from std.Path use ap, ap₂, refl, subst, sym, ◌∙◌, ◌≡◌
+
+-- A power of a natural number, taken over the integers, is the power over the naturals.
+pub power_of_natural : (a n : ℕ) → power (pos a) n ≡ pos (a ^ n)
+power_of_natural a n =
+    elim (power_is (pos a) n) [
+      | inl odd ↦ absurd (grind integers)
+      | inr even ↦ even.1
+    ]
+
+pub pow_mul : (a m n : ℕ) → a ^ (m * n) ≡ (a ^ m) ^ n
+pow_mul a m zero = ap (λ k. a ^ k) (let none : m * zero ≡ 0 = omega in none) ∙ pow-zero a ∙ sym (pow-zero (a ^ m))
+pow_mul a m (suc n) =
+    let next : m * suc n ≡ m * n + m = omega in
+    ap (λ k. a ^ k) next ∙ pow-add a (m * n) m ∙ ap (λ p. p * a ^ m) (pow_mul a m n) ∙ sym (pow-suc (a ^ m) n)
+
+-- A power modulo `m` needs only its base modulo `m`.
+pub pow_mod : (a m n : ℕ) → (a % m) ^ n % m ≡ a ^ n % m
+pow_mod a m zero = ap (λ p. p % m) (pow-zero (a % m) ∙ sym (pow-zero a))
+pow_mod a m (suc n) =
+    ap (λ p. p % m) (pow-suc (a % m) n)
+    ∙ mul-mod ((a % m) ^ n) (a % m) m
+    ∙ ap₂ (λ p q. p * q % m) (pow_mod a m n) (mod-mod a m)
+    ∙ sym (mul-mod (a ^ n) a m)
+    ∙ ap (λ p. p % m) (sym (pow-suc a n))
+
+-- The power to `high` * 2 ^ 32 + `low`, from four powers whose exponents each fit 32 bits. The library's facts are at
+-- 2 ^ `width`, and the claim is at 2 ^ `bits`, which is the same number.
+pub split_power : (width bits a low high first lifted upper lower result : ℕ) → width ≡ bits
+    → first ≡ a ^ 65536 % 2 ^ width → lifted ≡ first ^ 65536 % 2 ^ width → upper ≡ lifted ^ high % 2 ^ width
+    → lower ≡ a ^ low % 2 ^ width → result ≡ upper * lower % 2 ^ width
+    → result ≡ a ^ (high * 4294967296 + low) % 2 ^ bits
+split_power width bits a low high first lifted upper lower result same is_first is_lifted is_upper is_lower is_result =
+    let m = 2 ^ width in
+    let twice : lifted ≡ a ^ 4294967296 % m =
+      is_lifted ∙ ap (λ p. p ^ 65536 % m) is_first ∙ pow_mod (a ^ 65536) m 65536
+      ∙ ap (λ p. p % m) (sym (pow_mul a 65536 65536)) in
+    let above : upper ≡ a ^ (4294967296 * high) % m =
+      is_upper ∙ ap (λ p. p ^ high % m) twice ∙ pow_mod (a ^ 4294967296) m high
+      ∙ ap (λ p. p % m) (sym (pow_mul a 4294967296 high)) in
+    let whole : result ≡ a ^ (4294967296 * high + low) % m =
+      is_result ∙ ap₂ (λ p q. p * q % m) above is_lower
+      ∙ sym (mul-mod (a ^ (4294967296 * high)) (a ^ low) m)
+      ∙ ap (λ p. p % m) (sym (pow-add a (4294967296 * high) low)) in
+    let order : 4294967296 * high + low ≡ high * 4294967296 + low = omega in
+    subst (λ w. result ≡ a ^ (high * 4294967296 + low) % 2 ^ w) same (whole ∙ ap (λ k. a ^ k % m) order)
+
+-- A power modulo `m` needs only its base's bits.
+pub power_congruent : (m : ℕ) → 0 < m → (a : ℤ) (n : ℕ) → modulo (power (pos (modulo a m)) n) m ≡ modulo (power a n) m
+power_congruent m positive a zero = refl
+power_congruent m positive a (suc n) =
+    let own = pos (modulo a m) in
+    let parts : modulo (own *ℤ power own n) m ≡ modulo a m % m * modulo (power own n) m % m =
+      modulo-mul m positive own (power own n) in
+    let same : modulo a m % m * modulo (power own n) m % m ≡ modulo a m * modulo (power a n) m % m =
+      ap₂ (λ p q. p * q % m) (mod-eq_of_lt (modulo-lt m positive a)) (power_congruent m positive a n) in
+    let whole : modulo (a *ℤ power a n) m ≡ modulo a m * modulo (power a n) m % m =
+      modulo-mul m positive a (power a n) in
+    parts ∙ same ∙ sym whole
+
+-- A signed number's power, taken on its bits `own` and read back as signed.
+pub signed_power : (bits : ℕ) → 0 < 2 ^ bits → (a : ℤ) (n own raised : ℕ) (result : ℤ) → raised < 2 ^ bits
+    → pos own ≡ pos (modulo a (2 ^ bits)) → pos raised ≡ pos (modulo (power (pos own) n) (2 ^ bits))
+    → result ≡ signed bits (raised % 2 ^ bits) → result ≡ signed bits (modulo (power a n) (2 ^ bits))
+signed_power bits positive a n own raised result small is_own is_raised is_result =
+    let m = 2 ^ bits in
+    let kept : raised % m ≡ raised = mod-eq_of_lt small in
+    let same : raised % m ≡ modulo (power a n) m =
+      kept ∙ ap magnitude is_raised ∙ ap (λ v. modulo (power (pos v) n) m) (ap magnitude is_own)
+      ∙ power_congruent m positive a n in
+    is_result ∙ ap (signed bits) same

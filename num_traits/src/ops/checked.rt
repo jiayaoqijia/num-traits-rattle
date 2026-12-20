@@ -1,0 +1,151 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Arithmetic that gives `None` when the result doesn't fit.
+
+use crate::integral::Integral;
+use std::ops::{Add, Div, Mul, Rem, Sub};
+
+ghost { from RattleIntegers.Integer use neg_ℤ, ◌%ℤ◌, ◌/ℤ◌ };
+
+/// Adds, and gives `None` if the sum is out of range.
+pub trait CheckedAdd: Add<Self, Output = Self> + Integral {
+    fn checked_add(&self, v: &Self) -> Option<Self>
+        ensures {
+            specs.Checked Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result (Self-Integral.int self.now +ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Subtracts, and gives `None` if the difference is out of range.
+pub trait CheckedSub: Sub<Self, Output = Self> + Integral {
+    fn checked_sub(&self, v: &Self) -> Option<Self>
+        ensures {
+            specs.Checked Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result (Self-Integral.int self.now -ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Multiplies, and gives `None` if the product is out of range.
+pub trait CheckedMul: Mul<Self, Output = Self> + Integral {
+    fn checked_mul(&self, v: &Self) -> Option<Self>
+        ensures {
+            specs.Checked Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result (Self-Integral.int self.now *ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Divides, rounding toward zero, and gives `None` if the divisor is zero or the quotient is out of range.
+pub trait CheckedDiv: Div<Self, Output = Self> + Integral {
+    fn checked_div(&self, v: &Self) -> Option<Self>
+        ensures {
+            specs.SomeIf Self-Integral.int result
+              (specs.CanDivide Self-Integral.signed Self-Integral.bits (Self-Integral.int self.now)
+                  (Self-Integral.int v.now))
+              (Self-Integral.int self.now /ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Gives the remainder of that division, which has the sign of `self`, and `None` where `checked_div` gives `None`.
+pub trait CheckedRem: Rem<Self, Output = Self> + Integral {
+    fn checked_rem(&self, v: &Self) -> Option<Self>
+        ensures {
+            specs.SomeIf Self-Integral.int result
+              (specs.CanDivide Self-Integral.signed Self-Integral.bits (Self-Integral.int self.now)
+                  (Self-Integral.int v.now))
+              (Self-Integral.int self.now %ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Negates, and gives `None` if the result is out of range: for an unsigned type, unless `self` is zero.
+pub trait CheckedNeg: Integral {
+    fn checked_neg(&self) -> Option<Self>
+        ensures {
+            specs.Checked Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result (neg_ℤ (Self-Integral.int self.now))
+        };
+}
+
+/// Shifts to the left, and gives `None` if the amount isn't less than the width. Bits that leave are lost.
+///
+/// The Rust crate also asks for `Shl<u32>`, which Rattle's integers don't have.
+pub trait CheckedShl: Integral {
+    fn checked_shl(&self, rhs: u32) -> Option<Self>
+        ensures {
+            specs.SomeIf Self-Integral.int result (rhs < Self-Integral.bits)
+              (specs.shifted_left Self-Integral.signed Self-Integral.bits (Self-Integral.int self.now) rhs)
+        };
+}
+
+/// Shifts to the right, and gives `None` if the amount isn't less than the width. A signed type keeps its sign.
+///
+/// The Rust crate also asks for `Shr<u32>`, which Rattle's integers don't have.
+pub trait CheckedShr: Integral {
+    fn checked_shr(&self, rhs: u32) -> Option<Self>
+        ensures {
+            specs.SomeIf Self-Integral.int result (rhs < Self-Integral.bits)
+              (specs.shifted_right (Self-Integral.int self.now) rhs)
+        };
+}
+
+macro_rules! integers {
+    ($($T:ident)*) => {$(
+        impl CheckedAdd for $T {
+            #[inline]
+            fn checked_add(&self, v: &$T) -> Option<$T> {
+                <$T>::checked_add(*self, *v)
+            }
+        }
+
+        impl CheckedSub for $T {
+            #[inline]
+            fn checked_sub(&self, v: &$T) -> Option<$T> {
+                <$T>::checked_sub(*self, *v)
+            }
+        }
+
+        impl CheckedMul for $T {
+            #[inline]
+            fn checked_mul(&self, v: &$T) -> Option<$T> {
+                <$T>::checked_mul(*self, *v)
+            }
+        }
+
+        impl CheckedDiv for $T {
+            #[inline]
+            fn checked_div(&self, v: &$T) -> Option<$T> {
+                <$T>::checked_div(*self, *v)
+            }
+        }
+
+        impl CheckedRem for $T {
+            #[inline]
+            fn checked_rem(&self, v: &$T) -> Option<$T> {
+                <$T>::checked_rem(*self, *v)
+            }
+        }
+
+        impl CheckedNeg for $T {
+            #[inline]
+            fn checked_neg(&self) -> Option<$T> {
+                <$T>::checked_neg(*self)
+            }
+        }
+
+        impl CheckedShl for $T {
+            #[inline]
+            fn checked_shl(&self, rhs: u32) -> Option<$T> {
+                <$T>::checked_shl(*self, rhs)
+            }
+        }
+
+        impl CheckedShr for $T {
+            #[inline]
+            fn checked_shr(&self, rhs: u32) -> Option<$T> {
+                <$T>::checked_shr(*self, rhs)
+            }
+        }
+    )*};
+}
+
+integers!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);

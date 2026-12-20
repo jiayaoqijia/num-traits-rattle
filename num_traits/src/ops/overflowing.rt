@@ -1,0 +1,61 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Arithmetic modulo 2^bits that also says whether the exact result was out of range.
+
+use crate::integral::Integral;
+use std::ops::{Add, Mul, Sub};
+
+/// Adds modulo 2^bits, and says whether the sum was out of range.
+pub trait OverflowingAdd: Add<Self, Output = Self> + Integral {
+    fn overflowing_add(&self, v: &Self) -> (Self, bool)
+        ensures {
+            specs.Overflowing Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result.0 result.1 (Self-Integral.int self.now +ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Subtracts modulo 2^bits, and says whether the difference was out of range.
+pub trait OverflowingSub: Sub<Self, Output = Self> + Integral {
+    fn overflowing_sub(&self, v: &Self) -> (Self, bool)
+        ensures {
+            specs.Overflowing Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result.0 result.1 (Self-Integral.int self.now -ℤ Self-Integral.int v.now)
+        };
+}
+
+/// Multiplies modulo 2^bits, and says whether the product was out of range.
+pub trait OverflowingMul: Mul<Self, Output = Self> + Integral {
+    fn overflowing_mul(&self, v: &Self) -> (Self, bool)
+        ensures {
+            specs.Overflowing Self-Integral.signed Self-Integral.bits
+              Self-Integral.int result.0 result.1 (Self-Integral.int self.now *ℤ Self-Integral.int v.now)
+        };
+}
+
+macro_rules! integers {
+    ($($T:ident)*) => {$(
+        impl OverflowingAdd for $T {
+            #[inline]
+            fn overflowing_add(&self, v: &$T) -> ($T, bool) {
+                <$T>::overflowing_add(*self, *v)
+            }
+        }
+
+        impl OverflowingSub for $T {
+            #[inline]
+            fn overflowing_sub(&self, v: &$T) -> ($T, bool) {
+                <$T>::overflowing_sub(*self, *v)
+            }
+        }
+
+        impl OverflowingMul for $T {
+            #[inline]
+            fn overflowing_mul(&self, v: &$T) -> ($T, bool) {
+                <$T>::overflowing_mul(*self, *v)
+            }
+        }
+    )*};
+}
+
+integers!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);

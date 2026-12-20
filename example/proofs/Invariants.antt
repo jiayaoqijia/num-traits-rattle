@@ -1,0 +1,18 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- What the loop keeps.
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+use Rattle.example.crate.given {𝓁} as asked_for
+from Rattle.example.specs use sum
+from RattleIntegers.Integer use ◌+ℤ◌
+from std.Path use ◌≡◌
+
+-- What is gathered, and what is still to come, make the whole sum.
+abbrev pub checked_sum : (g : _) → asked_for.checked_sum-given g
+checked_sum g = record {
+  loop-x = λ now.
+      g.T-Integral.int now.acc +ℤ sum g.T-Integral.int now.x-iterator ≡ sum g.T-Integral.int now.items.now;
+}

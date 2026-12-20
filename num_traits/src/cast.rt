@@ -1,0 +1,427 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Conversions between the number types that say when a value doesn't fit.
+
+ghost { from RattleIeee.Convert use of_int };
+ghost { from RattleIeee.Float use Float, binary32, binary64 };
+
+/// A number that can be converted to the primitive types.
+pub trait ToPrimitive {
+    /// The integer that a value stands for. For a number with a fraction it is the integer toward zero, and for an
+    /// infinity or a NaN there is none.
+    ghost whole: { Self → Option ℤ };
+
+    /// What `to_i128` gives. By default that is what fits an `i64`.
+    ghost to_i128: { Self → Option ℤ } = { λ value. specs.cast_signed 64 (whole value) };
+
+    /// What `to_u128` gives. By default that is what fits a `u64`.
+    ghost to_u128: { Self → Option ℕ } = { λ value. specs.cast_unsigned 64 (whole value) };
+
+    /// What `to_f64` gives, with any NaN as the canonical one. By default that is the nearest float to the integer,
+    /// if a `u64` or an `i64` can hold it.
+    ghost to_f64: { Self → Option Float } = { λ value. specs.float_through_64 (whole value) };
+
+    /// What `to_f32` gives, with any NaN as the canonical one. By default that is the nearest `f32` to what
+    /// `to_f64` gives.
+    ghost to_f32: { Self → Option Float } = { λ value. specs.narrowed_float (to_f64 value) };
+
+    /// The value as an `isize`, if it fits.
+    #[inline]
+    fn to_isize(&self) -> Option<isize>
+        ensures { result ≡ specs.cast_signed 64 (whole self.now) }
+    {
+        match self.to_i64() {
+            Some(n) => n.to_isize(),
+            None => None,
+        }
+    }
+
+    /// The value as an `i8`, if it fits.
+    #[inline]
+    fn to_i8(&self) -> Option<i8>
+        ensures { result ≡ specs.cast_signed 8 (whole self.now) }
+    {
+        match self.to_i64() {
+            Some(n) => n.to_i8(),
+            None => None,
+        }
+    }
+
+    /// The value as an `i16`, if it fits.
+    #[inline]
+    fn to_i16(&self) -> Option<i16>
+        ensures { result ≡ specs.cast_signed 16 (whole self.now) }
+    {
+        match self.to_i64() {
+            Some(n) => n.to_i16(),
+            None => None,
+        }
+    }
+
+    /// The value as an `i32`, if it fits.
+    #[inline]
+    fn to_i32(&self) -> Option<i32>
+        ensures { result ≡ specs.cast_signed 32 (whole self.now) }
+    {
+        match self.to_i64() {
+            Some(n) => n.to_i32(),
+            None => None,
+        }
+    }
+
+    /// The value as an `i64`, if it fits.
+    fn to_i64(&self) -> Option<i64>
+        ensures { result ≡ specs.cast_signed 64 (whole self.now) };
+
+    /// The value as an `i128`, if it fits. Unless a type writes this method, it goes through `to_i64`, and so gives
+    /// `None` for a number that an `i64` can't hold.
+    #[inline]
+    fn to_i128(&self) -> Option<i128>
+        ensures { result ≡ to_i128 self.now }
+    {
+        match self.to_i64() {
+            Some(n) => Some(n as i128),
+            None => None,
+        }
+    }
+
+    /// The value as an `usize`, if it fits.
+    #[inline]
+    fn to_usize(&self) -> Option<usize>
+        ensures { result ≡ specs.cast_unsigned 64 (whole self.now) }
+    {
+        match self.to_u64() {
+            Some(n) => n.to_usize(),
+            None => None,
+        }
+    }
+
+    /// The value as an `u8`, if it fits.
+    #[inline]
+    fn to_u8(&self) -> Option<u8>
+        ensures { result ≡ specs.cast_unsigned 8 (whole self.now) }
+    {
+        match self.to_u64() {
+            Some(n) => n.to_u8(),
+            None => None,
+        }
+    }
+
+    /// The value as an `u16`, if it fits.
+    #[inline]
+    fn to_u16(&self) -> Option<u16>
+        ensures { result ≡ specs.cast_unsigned 16 (whole self.now) }
+    {
+        match self.to_u64() {
+            Some(n) => n.to_u16(),
+            None => None,
+        }
+    }
+
+    /// The value as an `u32`, if it fits.
+    #[inline]
+    fn to_u32(&self) -> Option<u32>
+        ensures { result ≡ specs.cast_unsigned 32 (whole self.now) }
+    {
+        match self.to_u64() {
+            Some(n) => n.to_u32(),
+            None => None,
+        }
+    }
+
+    /// The value as an `u64`, if it fits.
+    fn to_u64(&self) -> Option<u64>
+        ensures { result ≡ specs.cast_unsigned 64 (whole self.now) };
+
+    /// The value as an `f64`. An integer gives the nearest one, with ties to even.
+    #[inline]
+    fn to_f64(&self) -> Option<f64>
+        ensures { specs.canonical result ≡ to_f64 self.now }
+    {
+        match self.to_i64() {
+            Some(i) => i.to_f64(),
+            None => match self.to_u64() {
+                Some(u) => u.to_f64(),
+                None => None,
+            },
+        }
+    }
+
+    /// The value as an `u128`, if it fits. Unless a type writes this method, it goes through `to_u64`, and so gives
+    /// `None` for a number that an `u64` can't hold.
+    #[inline]
+    fn to_u128(&self) -> Option<u128>
+        ensures { result ≡ to_u128 self.now }
+    {
+        match self.to_u64() {
+            Some(n) => Some(n as u128),
+            None => None,
+        }
+    }
+
+    /// The value as an `f32`. An integer gives the nearest one, with ties to even.
+    #[inline]
+    fn to_f32(&self) -> Option<f32>
+        ensures { specs.canonical result ≡ to_f32 self.now }
+    {
+        match self.to_f64() {
+            Some(x) => Some(<f64 as AsPrimitive<f32>>::as_(x)),
+            None => None,
+        }
+    }
+}
+
+/// A number that can be made from the primitive types.
+pub trait FromPrimitive {
+    /// What an integer converts to: `Some` of the value that stands for it, or `None`.
+    ghost FromInt: { ℤ → Option Self → Type 0 };
+
+    /// What `from_i128` gives. By default that is `None` for a number that an `i64` can't hold.
+    ghost FromI128: { ℤ → Option Self → Type 0 } = {
+        λ n result. elim (specs.narrowed true 64 n) [ Some it ↦ FromInt it result | None ↦ result ≡ None ]
+    };
+
+    /// What `from_u128` gives. By default that is `None` for a number that a `u64` can't hold.
+    ghost FromU128: { ℕ → Option Self → Type 0 } = {
+        λ n result. elim (specs.narrowed false 64 (pos n)) [ Some it ↦ FromInt it result | None ↦ result ≡ None ]
+    };
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_isize(n: isize) -> Option<Self>
+        ensures { FromInt (n) result }
+    {
+        Self::from_i64(n as i64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_i8(n: i8) -> Option<Self>
+        ensures { FromInt (n) result }
+    {
+        Self::from_i64(n as i64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_i16(n: i16) -> Option<Self>
+        ensures { FromInt (n) result }
+    {
+        Self::from_i64(n as i64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_i32(n: i32) -> Option<Self>
+        ensures { FromInt (n) result }
+    {
+        Self::from_i64(n as i64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    fn from_i64(n: i64) -> Option<Self>
+        ensures { FromInt (n) result };
+
+    /// The value that stands for `n`, if the type has one. Unless a type writes this method, it goes through
+    /// `from_i64`, and so gives `None` for a number that an `i64` can't hold.
+    #[inline]
+    fn from_i128(n: i128) -> Option<Self>
+        ensures { FromI128 n result }
+    {
+        match n.to_i64() {
+            Some(n) => Self::from_i64(n),
+            None => None,
+        }
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_usize(n: usize) -> Option<Self>
+        ensures { FromInt (pos n) result }
+    {
+        Self::from_u64(n as u64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_u8(n: u8) -> Option<Self>
+        ensures { FromInt (pos n) result }
+    {
+        Self::from_u64(n as u64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_u16(n: u16) -> Option<Self>
+        ensures { FromInt (pos n) result }
+    {
+        Self::from_u64(n as u64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    #[inline]
+    fn from_u32(n: u32) -> Option<Self>
+        ensures { FromInt (pos n) result }
+    {
+        Self::from_u64(n as u64)
+    }
+
+    /// The value that stands for `n`, if the type has one.
+    fn from_u64(n: u64) -> Option<Self>
+        ensures { FromInt (pos n) result };
+
+    /// The value that stands for `n`, if the type has one. Unless a type writes this method, it goes through
+    /// `from_u64`, and so gives `None` for a number that an `u64` can't hold.
+    #[inline]
+    fn from_u128(n: u128) -> Option<Self>
+        ensures { FromU128 n result }
+    {
+        match n.to_u64() {
+            Some(n) => Self::from_u64(n),
+            None => None,
+        }
+    }
+}
+
+/// A number that can be made from any number that is `ToPrimitive`.
+pub trait NumCast: ToPrimitive {
+    /// What `from` gives, from three things that the other type says of its value: the integer that it stands for,
+    /// what its `to_i128` gives, and what its `to_u128` gives.
+    ghost From: { Option ℤ → Option ℤ → Option ℕ → Option Self → Type 0 };
+
+    /// Converts `n`, if the type has a value for it.
+    ///
+    /// The Rust crate takes any `T: ToPrimitive`. Here it must also be `Copy`: `n` is given away, and nothing says that
+    /// dropping a value of
+    /// any other type doesn't panic.
+    fn from<T: ToPrimitive + Copy>(n: T) -> Option<Self>
+        ensures { From (T-ToPrimitive.whole n) (T-ToPrimitive.to_i128 n) (T-ToPrimitive.to_u128 n) result };
+}
+
+/// Converts `n` to another type, if that type has a value for it.
+#[inline]
+pub fn cast<T: NumCast + Copy, U: NumCast>(n: T) -> Option<U>
+    ensures { U-NumCast.From (T-ToPrimitive.whole n) (T-ToPrimitive.to_i128 n) (T-ToPrimitive.to_u128 n) result }
+{
+    NumCast::from(n)
+}
+
+/// A number that `as` converts to `T`.
+pub trait AsPrimitive<T>: 'static + Copy
+where
+    T: 'static + Copy,
+{
+    /// What `as_` gives.
+    ghost As: { Self → T → Type 0 };
+
+    /// Converts as `as` does.
+    fn as_(self) -> T
+        ensures { As self result };
+}
+
+mod lossy;
+
+macro_rules! to_integers {
+    ($(fn $method:ident -> $To:ident;)*) => {$(
+        #[inline]
+        fn $method(&self) -> Option<$To> {
+            match <$To>::try_from(*self) {
+                Ok(value) => Some(value),
+                Err(_) => None,
+            }
+        }
+    )*};
+}
+
+macro_rules! from_integers {
+    ($method:ident: $(fn $from:ident($From:ident);)*) => {$(
+        #[inline]
+        fn $from(n: $From) -> Option<Self> {
+            n.$method()
+        }
+    )*};
+}
+
+macro_rules! integers {
+    ($($T:ident $signed:ident $bits:literal $of:path, $method:ident, $from:path;)*) => {$(
+        impl ToPrimitive for $T {
+            ghost whole = { λ value. Some ( $of value) };
+            ghost to_i128 = { λ value. specs.cast_signed 128 (Some ( $of value)) };
+            ghost to_u128 = { λ value. specs.cast_unsigned 128 (Some ( $of value)) };
+            ghost to_f64 = { λ value. Some (of_int binary64 ( $of value)) };
+            ghost to_f32 = { λ value. Some (of_int binary32 ( $of value)) };
+
+            to_integers! {
+                fn to_isize -> isize;
+                fn to_i8 -> i8;
+                fn to_i16 -> i16;
+                fn to_i32 -> i32;
+                fn to_i64 -> i64;
+                fn to_i128 -> i128;
+                fn to_usize -> usize;
+                fn to_u8 -> u8;
+                fn to_u16 -> u16;
+                fn to_u32 -> u32;
+                fn to_u64 -> u64;
+                fn to_u128 -> u128;
+            }
+
+            #[inline]
+            fn to_f32(&self) -> Option<f32> {
+                Some(<$T as AsPrimitive<f32>>::as_(*self))
+            }
+
+            #[inline]
+            fn to_f64(&self) -> Option<f64> {
+                Some(<$T as AsPrimitive<f64>>::as_(*self))
+            }
+        }
+
+        impl FromPrimitive for $T {
+            ghost FromInt = { λ n result. specs.Cast $signed $bits ( $of ) (Some n) result };
+            ghost FromI128 = { λ n result. specs.Cast $signed $bits ( $of ) (Some n) result };
+            ghost FromU128 = { λ n result. specs.Cast $signed $bits ( $of ) (Some (pos n)) result };
+
+            from_integers! {
+                $method:
+                fn from_isize(isize);
+                fn from_i8(i8);
+                fn from_i16(i16);
+                fn from_i32(i32);
+                fn from_i64(i64);
+                fn from_i128(i128);
+                fn from_usize(usize);
+                fn from_u8(u8);
+                fn from_u16(u16);
+                fn from_u32(u32);
+                fn from_u64(u64);
+                fn from_u128(u128);
+            }
+        }
+
+        impl NumCast for $T {
+            ghost From = { $from };
+
+            #[inline]
+            fn from<N: ToPrimitive + Copy>(n: N) -> Option<$T> {
+                n.$method()
+            }
+        }
+    )*};
+}
+
+integers! {
+    u8 false 8 specs::of_unsigned, to_u8, specs::FromUnsigned8;
+    u16 false 16 specs::of_unsigned, to_u16, specs::FromUnsigned16;
+    u32 false 32 specs::of_unsigned, to_u32, specs::FromUnsigned32;
+    u64 false 64 specs::of_unsigned, to_u64, specs::FromUnsigned64;
+    u128 false 128 specs::of_unsigned, to_u128, specs::FromU128;
+    usize false 64 specs::of_unsigned, to_usize, specs::FromUnsigned64;
+    i8 true 8 specs::of_signed, to_i8, specs::FromSigned8;
+    i16 true 16 specs::of_signed, to_i16, specs::FromSigned16;
+    i32 true 32 specs::of_signed, to_i32, specs::FromSigned32;
+    i64 true 64 specs::of_signed, to_i64, specs::FromSigned64;
+    i128 true 128 specs::of_signed, to_i128, specs::FromI128;
+    isize true 64 specs::of_signed, to_isize, specs::FromSigned64;
+}

@@ -1,0 +1,125 @@
+// Copyright 2026 The num-traits-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! Signs.
+
+use crate::num::Num;
+use std::ops::Neg;
+
+/// A number that can be negative.
+pub trait Signed: Num + Neg<Output = Self> {
+    /// What `abs` gives.
+    ghost Abs: { Self → Self → Type 0 };
+
+    /// What `abs_sub` gives.
+    ghost AbsSub: { Self → Self → Self → Type 0 };
+
+    /// What `signum` gives.
+    ghost Signum: { Self → Self → Type 0 };
+
+    /// Which values `is_positive` accepts.
+    ghost IsPositive: { Self → Type 0 };
+
+    /// Which values `is_negative` accepts.
+    ghost IsNegative: { Self → Type 0 };
+
+    /// The absolute value. For the least integer of a type, whose absolute value is out of range, it gives that
+    /// integer back, as the Rust crate does in a release build.
+    fn abs(&self) -> Self
+        ensures { Abs self.now result };
+
+    /// Zero if `self` is at most `other`, and otherwise their difference, which for an integer wraps around.
+    fn abs_sub(&self, other: &Self) -> Self
+        ensures { AbsSub self.now other.now result };
+
+    /// One, zero or minus one for an integer, by its sign.
+    fn signum(&self) -> Self
+        ensures { Signum self.now result };
+
+    fn is_positive(&self) -> bool
+        ensures { specs.TrueIf result (IsPositive self.now) };
+
+    fn is_negative(&self) -> bool
+        ensures { specs.TrueIf result (IsNegative self.now) };
+}
+
+/// A number that is never negative.
+pub trait Unsigned: Num {}
+
+/// The absolute value.
+#[inline(always)]
+pub fn abs<T: Signed + Copy>(value: T) -> T
+    ensures { T-Signed.Abs value result }
+{
+    value.abs()
+}
+
+/// Zero if `x` is at most `y`, and otherwise their difference.
+#[inline(always)]
+pub fn abs_sub<T: Signed + Copy>(x: T, y: T) -> T
+    ensures { T-Signed.AbsSub x y result }
+{
+    x.abs_sub(&y)
+}
+
+/// The sign as a number.
+#[inline(always)]
+pub fn signum<T: Signed + Copy>(value: T) -> T
+    ensures { T-Signed.Signum value result }
+{
+    value.signum()
+}
+
+macro_rules! signed {
+    ($($T:ident $bits:literal;)*) => {$(
+        impl Signed for $T {
+            ghost Abs = { specs.Abs $bits };
+            ghost AbsSub = { specs.AbsSub $bits };
+            ghost Signum = { λ value result. result ≡ specs.signum value };
+            ghost IsPositive = { λ value. pos 0 <ℤ value };
+            ghost IsNegative = { λ value. value <ℤ pos 0 };
+
+            #[inline]
+            fn abs(&self) -> $T {
+                self.wrapping_abs()
+            }
+
+            #[inline]
+            fn abs_sub(&self, other: &$T) -> $T {
+                if *self <= *other { 0 } else { self.wrapping_sub(*other) }
+            }
+
+            #[inline]
+            fn signum(&self) -> $T {
+                <$T>::signum(*self)
+            }
+
+            #[inline]
+            fn is_positive(&self) -> bool {
+                *self > 0
+            }
+
+            #[inline]
+            fn is_negative(&self) -> bool {
+                *self < 0
+            }
+        }
+    )*};
+}
+
+signed! {
+    i8 8;
+    i16 16;
+    i32 32;
+    i64 64;
+    i128 128;
+    isize 64;
+}
+
+macro_rules! unsigned {
+    ($($T:ident)*) => {$(
+        impl Unsigned for $T {}
+    )*};
+}
+
+unsigned!(u8 u16 u32 u64 u128 usize);

@@ -1,0 +1,419 @@
+-- Copyright 2026 The num-traits-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+-- The laws that each impl owes its trait. `tools/impl_proofs.py` writes this file: a law has the same statement
+-- for each type, with the type's width put in, and holds by computing.
+from RattleGenerated.Prelude use ThisTarget
+mod impl_proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ
+from Rattle.num_traits.specs use greatest, least
+from Rattle.num_traits.specs.Bounds use
+    max_i8, max_i16, max_i32, max_i64, max_i128, max_u8, max_u16, max_u32, max_u64, max_u128, min_i8, min_i16,
+    min_i32, min_i64, min_i128
+from RattleIntegers.Integer use pos, ℤ
+from RattleIntegers.Proofs.Integer use integers
+from std.Bool use false, true
+from std.Path use ap, refl, ◌≡◌
+
+-- ---- `u8`
+
+pub identities-impl-Zero-for-u8-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-u8-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-u8-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-u8-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-u8-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-u8-const_is_one = refl
+
+pub integral-impl-Integral-for-u8-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-u8-exact x y same = grind integers
+
+pub integral-impl-Integral-for-u8-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-u8-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-u8-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-u8-zero_is = refl
+
+pub integral-impl-Integral-for-u8-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-u8-one_is = refl
+
+pub integral-impl-Integral-for-u8-min_is : pos 0 ≡ least false 8
+integral-impl-Integral-for-u8-min_is = refl
+
+pub integral-impl-Integral-for-u8-max_is : pos max_u8 ≡ greatest false 8
+integral-impl-Integral-for-u8-max_is = refl
+
+
+-- ---- `u16`
+
+pub identities-impl-Zero-for-u16-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-u16-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-u16-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-u16-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-u16-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-u16-const_is_one = refl
+
+pub integral-impl-Integral-for-u16-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-u16-exact x y same = grind integers
+
+pub integral-impl-Integral-for-u16-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-u16-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-u16-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-u16-zero_is = refl
+
+pub integral-impl-Integral-for-u16-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-u16-one_is = refl
+
+pub integral-impl-Integral-for-u16-min_is : pos 0 ≡ least false 16
+integral-impl-Integral-for-u16-min_is = refl
+
+pub integral-impl-Integral-for-u16-max_is : pos max_u16 ≡ greatest false 16
+integral-impl-Integral-for-u16-max_is = refl
+
+
+-- ---- `u32`
+
+pub identities-impl-Zero-for-u32-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-u32-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-u32-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-u32-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-u32-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-u32-const_is_one = refl
+
+pub integral-impl-Integral-for-u32-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-u32-exact x y same = grind integers
+
+pub integral-impl-Integral-for-u32-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-u32-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-u32-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-u32-zero_is = refl
+
+pub integral-impl-Integral-for-u32-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-u32-one_is = refl
+
+pub integral-impl-Integral-for-u32-min_is : pos 0 ≡ least false 32
+integral-impl-Integral-for-u32-min_is = refl
+
+pub integral-impl-Integral-for-u32-max_is : pos max_u32 ≡ greatest false 32
+integral-impl-Integral-for-u32-max_is = refl
+
+
+-- ---- `u64`
+
+pub identities-impl-Zero-for-u64-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-u64-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-u64-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-u64-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-u64-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-u64-const_is_one = refl
+
+pub integral-impl-Integral-for-u64-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-u64-exact x y same = grind integers
+
+pub integral-impl-Integral-for-u64-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-u64-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-u64-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-u64-zero_is = refl
+
+pub integral-impl-Integral-for-u64-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-u64-one_is = refl
+
+pub integral-impl-Integral-for-u64-min_is : pos 0 ≡ least false 64
+integral-impl-Integral-for-u64-min_is = refl
+
+pub integral-impl-Integral-for-u64-max_is : pos max_u64 ≡ greatest false 64
+integral-impl-Integral-for-u64-max_is = refl
+
+
+-- ---- `u128`
+
+pub identities-impl-Zero-for-u128-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-u128-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-u128-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-u128-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-u128-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-u128-const_is_one = refl
+
+pub integral-impl-Integral-for-u128-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-u128-exact x y same = grind integers
+
+pub integral-impl-Integral-for-u128-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-u128-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-u128-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-u128-zero_is = refl
+
+pub integral-impl-Integral-for-u128-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-u128-one_is = refl
+
+pub integral-impl-Integral-for-u128-min_is : pos 0 ≡ least false 128
+integral-impl-Integral-for-u128-min_is = refl
+
+pub integral-impl-Integral-for-u128-max_is : pos max_u128 ≡ greatest false 128
+integral-impl-Integral-for-u128-max_is = refl
+
+
+-- ---- `usize`
+
+pub identities-impl-Zero-for-usize-zero_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-Zero-for-usize-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-usize-const_is_zero : ◌≡◌ {A = ℕ} 0 0
+identities-impl-ConstZero-for-usize-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-usize-const_is_one : ◌≡◌ {A = ℕ} 1 1
+identities-impl-ConstOne-for-usize-const_is_one = refl
+
+pub integral-impl-Integral-for-usize-exact : (x y : ℕ) → pos x ≡ pos y → x ≡ y
+integral-impl-Integral-for-usize-exact x y same = grind integers
+
+pub integral-impl-Integral-for-usize-only_zero_is_zero : (x : ℕ) → x ≡ 0 → pos x ≡ pos 0
+integral-impl-Integral-for-usize-only_zero_is_zero x is_zero = ap pos is_zero
+
+pub integral-impl-Integral-for-usize-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-usize-zero_is = refl
+
+pub integral-impl-Integral-for-usize-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-usize-one_is = refl
+
+pub integral-impl-Integral-for-usize-min_is : pos 0 ≡ least false 64
+integral-impl-Integral-for-usize-min_is = refl
+
+pub integral-impl-Integral-for-usize-max_is : pos max_u64 ≡ greatest false 64
+integral-impl-Integral-for-usize-max_is = refl
+
+
+-- ---- `i8`
+
+pub identities-impl-Zero-for-i8-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-i8-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-i8-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-i8-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-i8-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-i8-const_is_one = refl
+
+pub integral-impl-Integral-for-i8-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-i8-exact x y same = same
+
+pub integral-impl-Integral-for-i8-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-i8-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-i8-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-i8-zero_is = refl
+
+pub integral-impl-Integral-for-i8-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-i8-one_is = refl
+
+pub integral-impl-Integral-for-i8-min_is : min_i8 ≡ least true 8
+integral-impl-Integral-for-i8-min_is = refl
+
+pub integral-impl-Integral-for-i8-max_is : max_i8 ≡ greatest true 8
+integral-impl-Integral-for-i8-max_is = refl
+
+
+-- ---- `i16`
+
+pub identities-impl-Zero-for-i16-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-i16-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-i16-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-i16-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-i16-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-i16-const_is_one = refl
+
+pub integral-impl-Integral-for-i16-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-i16-exact x y same = same
+
+pub integral-impl-Integral-for-i16-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-i16-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-i16-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-i16-zero_is = refl
+
+pub integral-impl-Integral-for-i16-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-i16-one_is = refl
+
+pub integral-impl-Integral-for-i16-min_is : min_i16 ≡ least true 16
+integral-impl-Integral-for-i16-min_is = refl
+
+pub integral-impl-Integral-for-i16-max_is : max_i16 ≡ greatest true 16
+integral-impl-Integral-for-i16-max_is = refl
+
+
+-- ---- `i32`
+
+pub identities-impl-Zero-for-i32-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-i32-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-i32-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-i32-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-i32-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-i32-const_is_one = refl
+
+pub integral-impl-Integral-for-i32-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-i32-exact x y same = same
+
+pub integral-impl-Integral-for-i32-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-i32-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-i32-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-i32-zero_is = refl
+
+pub integral-impl-Integral-for-i32-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-i32-one_is = refl
+
+pub integral-impl-Integral-for-i32-min_is : min_i32 ≡ least true 32
+integral-impl-Integral-for-i32-min_is = refl
+
+pub integral-impl-Integral-for-i32-max_is : max_i32 ≡ greatest true 32
+integral-impl-Integral-for-i32-max_is = refl
+
+
+-- ---- `i64`
+
+pub identities-impl-Zero-for-i64-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-i64-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-i64-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-i64-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-i64-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-i64-const_is_one = refl
+
+pub integral-impl-Integral-for-i64-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-i64-exact x y same = same
+
+pub integral-impl-Integral-for-i64-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-i64-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-i64-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-i64-zero_is = refl
+
+pub integral-impl-Integral-for-i64-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-i64-one_is = refl
+
+pub integral-impl-Integral-for-i64-min_is : min_i64 ≡ least true 64
+integral-impl-Integral-for-i64-min_is = refl
+
+pub integral-impl-Integral-for-i64-max_is : max_i64 ≡ greatest true 64
+integral-impl-Integral-for-i64-max_is = refl
+
+
+-- ---- `i128`
+
+pub identities-impl-Zero-for-i128-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-i128-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-i128-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-i128-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-i128-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-i128-const_is_one = refl
+
+pub integral-impl-Integral-for-i128-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-i128-exact x y same = same
+
+pub integral-impl-Integral-for-i128-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-i128-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-i128-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-i128-zero_is = refl
+
+pub integral-impl-Integral-for-i128-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-i128-one_is = refl
+
+pub integral-impl-Integral-for-i128-min_is : min_i128 ≡ least true 128
+integral-impl-Integral-for-i128-min_is = refl
+
+pub integral-impl-Integral-for-i128-max_is : max_i128 ≡ greatest true 128
+integral-impl-Integral-for-i128-max_is = refl
+
+
+-- ---- `isize`
+
+pub identities-impl-Zero-for-isize-zero_is_zero : pos 0 ≡ pos 0
+identities-impl-Zero-for-isize-zero_is_zero = refl
+
+pub identities-impl-ConstZero-for-isize-const_is_zero : pos 0 ≡ pos 0
+identities-impl-ConstZero-for-isize-const_is_zero = refl
+
+pub identities-impl-ConstOne-for-isize-const_is_one : pos 1 ≡ pos 1
+identities-impl-ConstOne-for-isize-const_is_one = refl
+
+pub integral-impl-Integral-for-isize-exact : (x y : ℤ) → x ≡ y → x ≡ y
+integral-impl-Integral-for-isize-exact x y same = same
+
+pub integral-impl-Integral-for-isize-only_zero_is_zero : (x : ℤ) → x ≡ pos 0 → x ≡ pos 0
+integral-impl-Integral-for-isize-only_zero_is_zero x is_zero = is_zero
+
+pub integral-impl-Integral-for-isize-zero_is : pos 0 ≡ pos 0
+integral-impl-Integral-for-isize-zero_is = refl
+
+pub integral-impl-Integral-for-isize-one_is : pos 1 ≡ pos 1
+integral-impl-Integral-for-isize-one_is = refl
+
+pub integral-impl-Integral-for-isize-min_is : min_i64 ≡ least true 64
+integral-impl-Integral-for-isize-min_is = refl
+
+pub integral-impl-Integral-for-isize-max_is : max_i64 ≡ greatest true 64
+integral-impl-Integral-for-isize-max_is = refl
+
+-- ---- Wrapping<T>
+
+use Rattle.core.crate.declarations {𝓁} as core
+use Rattle.core.types {𝓁} as core_types
+use Rattle.num_traits.crate.declarations {𝓁} as declared
+
+mod _ (T : Type 0) (T-Add : core.ops-add-Add-Members T T T) (T-Zero : declared.identities-Zero-Members T T-Add)
+    (Wrapping-Add : core.ops-add-Add-Members (core_types.num-wrappers-Wrapping T) (core_types.num-wrappers-Wrapping T)
+      (core_types.num-wrappers-Wrapping T)) where
+  pub wrappers-impl-Zero-for-Wrapping-T-zero_is_zero : T-Zero.IsZero T-Zero.zero
+  wrappers-impl-Zero-for-Wrapping-T-zero_is_zero = T-Zero.zero_is_zero
+
+mod _ (T : Type 0) (T-Add : core.ops-add-Add-Members T T T) (T-Zero : declared.identities-Zero-Members T T-Add)
+    (T-Mul : core.ops-mul-Mul-Members T T T) (T-One : declared.identities-One-Members T T-Mul)
+    (T-Bounded : declared.bounds-Bounded-Members T)
+    (T-Integral : declared.integral-Integral-Members T T-Add T-Zero T-Mul T-One T-Bounded)
+    (Wrapping-Add : core.ops-add-Add-Members (core_types.num-wrappers-Wrapping T) (core_types.num-wrappers-Wrapping T)
+      (core_types.num-wrappers-Wrapping T))
+    (Wrapping-Mul : core.ops-mul-Mul-Members (core_types.num-wrappers-Wrapping T) (core_types.num-wrappers-Wrapping T)
+      (core_types.num-wrappers-Wrapping T)) where
+  pub wrappers-impl-Integral-for-Wrapping-T-exact : (x y : core_types.num-wrappers-Wrapping T)
+      → T-Integral.int x.field-0 ≡ T-Integral.int y.field-0 → x ≡ y
+  wrappers-impl-Integral-for-Wrapping-T-exact x y same =
+      ap (λ (inside : T). record { field-0 = inside }) (T-Integral.exact x.field-0 y.field-0 same)
+
+  pub wrappers-impl-Integral-for-Wrapping-T-zero_is : T-Integral.int T-Zero.zero ≡ pos 0
+  wrappers-impl-Integral-for-Wrapping-T-zero_is = T-Integral.zero_is
+
+  pub wrappers-impl-Integral-for-Wrapping-T-only_zero_is_zero : (x : core_types.num-wrappers-Wrapping T)
+      → T-Zero.IsZero x.field-0 → T-Integral.int x.field-0 ≡ pos 0
+  wrappers-impl-Integral-for-Wrapping-T-only_zero_is_zero x = T-Integral.only_zero_is_zero x.field-0
+
+  pub wrappers-impl-Integral-for-Wrapping-T-one_is : T-Integral.int T-One.one ≡ pos 1
+  wrappers-impl-Integral-for-Wrapping-T-one_is = T-Integral.one_is
+
+  pub wrappers-impl-Integral-for-Wrapping-T-min_is :
+      T-Integral.int T-Bounded.min_value ≡ least T-Integral.signed T-Integral.bits
+  wrappers-impl-Integral-for-Wrapping-T-min_is = T-Integral.min_is
+
+  pub wrappers-impl-Integral-for-Wrapping-T-max_is :
+      T-Integral.int T-Bounded.max_value ≡ greatest T-Integral.signed T-Integral.bits
+  wrappers-impl-Integral-for-Wrapping-T-max_is = T-Integral.max_is
